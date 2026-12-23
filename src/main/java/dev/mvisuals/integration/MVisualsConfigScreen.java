@@ -203,9 +203,12 @@ public final class MVisualsConfigScreen extends Screen {
                     String[] profiles = {"Default", "PvP", "Minimal", "Stream"};
                     int index = 0;
                     for (int i = 0; i < profiles.length; i++) if (profiles[i].equals(config.activeProfile)) index = i;
-                    config.activeProfile = profiles[(index + 1) % profiles.length];
-                    if (button == 1) config.loadVisualProfile(config.activeProfile);
-                    config.save();
+                    if (button == 1) {
+                        config.activeProfile = profiles[(index + 1) % profiles.length];
+                        config.save();
+                    } else {
+                        config.loadVisualProfile(config.activeProfile);
+                    }
                     return true;
                 }
             }
