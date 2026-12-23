@@ -63,6 +63,16 @@ public final class MVisualsCommands {
                         return 0;
                     }
                 })))
+                .then(literal("outline")
+                    .then(argument("player", word())
+                        .then(argument("enabled", word()).executes(context ->
+                            setFlag(context.getSource(), getString(context, "player"),
+                                getString(context, "enabled"), true)))))
+                .then(literal("glow")
+                    .then(argument("player", word())
+                        .then(argument("enabled", word()).executes(context ->
+                            setFlag(context.getSource(), getString(context, "player"),
+                                getString(context, "enabled"), false)))))
                 .then(literal("list").executes(context -> {
                     MVisualsConfig config = MVisualsClient.config();
                     context.getSource().sendFeedback(Text.literal(
@@ -75,6 +85,23 @@ public final class MVisualsCommands {
                 }))
             )
         );
+    }
+
+    private static int setFlag(FabricClientCommandSource source, String player, String value, boolean outline) {
+        if (!value.equalsIgnoreCase("on") && !value.equalsIgnoreCase("off")) {
+            source.sendError(Text.literal("Use on or off."));
+            return 0;
+        }
+        MVisualsConfig config = MVisualsClient.config();
+        PlayerGlowOverride override = config.getOverride(player);
+        if (override == null) override = new PlayerGlowOverride(config.defaultPlayerColor);
+        boolean enabled = value.equalsIgnoreCase("on");
+        if (outline) override.useOutline = enabled;
+        else override.useGlow = enabled;
+        config.setOverride(player, override);
+        source.sendFeedback(Text.literal("MVisuals: " + (outline ? "outline" : "glow")
+            + " for " + player + " -> " + value.toLowerCase()));
+        return 1;
     }
 
     private static int setEnabled(FabricClientCommandSource source, String player, boolean enabled) {
