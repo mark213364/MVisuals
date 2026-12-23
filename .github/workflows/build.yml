@@ -91,16 +91,21 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.14.3"
+          gradle-version: ${{ matrix.minecraft == '1.21.11' && '9.2.1' || '8.14.3' }}
       - name: Build mod
-        run: >-
-          gradle build
-          -Pminecraft_version=${{ matrix.minecraft }}
-          -Pyarn_mappings=${{ matrix.yarn }}
-          -Ploader_version=${{ matrix.loader }}
-          -Pfabric_version=${{ matrix.fabric }}
-          -Pmodmenu_version=${{ matrix.modmenu }}
-          -Pcloth_config_version=${{ matrix.cloth }}
+        shell: bash
+        run: |
+          if [ "${{ matrix.minecraft }}" = "1.21.11" ]; then
+            gradle -p versions/1.21.11 build
+          else
+            gradle build \
+              -Pminecraft_version=${{ matrix.minecraft }} \
+              -Pyarn_mappings=${{ matrix.yarn }} \
+              -Ploader_version=${{ matrix.loader }} \
+              -Pfabric_version=${{ matrix.fabric }} \
+              -Pmodmenu_version=${{ matrix.modmenu }} \
+              -Pcloth_config_version=${{ matrix.cloth }}
+          fi
       - name: Upload mod JAR
         uses: actions/upload-artifact@v4
         with:
