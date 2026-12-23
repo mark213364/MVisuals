@@ -10,6 +10,7 @@ public final class MVisualsClient implements ClientModInitializer {
     private static MVisualsConfig config;
     @Override public void onInitializeClient() {
         config = MVisualsConfig.load();
+        NickGlowController.initialize();
         LOGGER.info("MVisuals 26.x client bootstrap loaded.");
     }
     public static MVisualsConfig config() { return config; }
