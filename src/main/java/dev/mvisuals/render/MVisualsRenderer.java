@@ -48,6 +48,7 @@ public final class MVisualsRenderer {
     }
     private static double savedGamma = -1.0;
     private static int trailTick;
+    private static float hudAnimationProgress = 1.0f;
     private static LivingEntity espTarget;
     private static boolean espTargetWasGlowing;
     private MVisualsRenderer() {}
@@ -60,7 +61,8 @@ public final class MVisualsRenderer {
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MVisualsConfig config = MVisualsClient.config();
             drawContext.getMatrices().push();
-            float hudScale = (float) Math.max(0.5, Math.min(1.5, config.hudScale)) * (config.compactHud ? 0.85f : 1.0f);
+            float animationScale = config.hudAnimations ? 0.94f + 0.06f * hudAnimationProgress : 1.0f;
+            float hudScale = (float) Math.max(0.5, Math.min(1.5, config.hudScale)) * (config.compactHud ? 0.85f : 1.0f) * animationScale;
             drawContext.getMatrices().scale(hudScale, hudScale, 1.0f);
             renderTargetHud(drawContext);
             renderDamageVignette(drawContext);
@@ -92,6 +94,8 @@ public final class MVisualsRenderer {
             return;
         }
         MVisualsConfig config = MVisualsClient.config();
+        if (config.hudAnimations) hudAnimationProgress = Math.min(1.0f, hudAnimationProgress + (float) config.hudAnimationSpeed);
+        else hudAnimationProgress = 1.0f;
         updateTargetEsp(client, config);
         if (config.fullbright) {
             if (savedGamma < 0.0) savedGamma = client.options.getGamma().getValue();
@@ -194,7 +198,7 @@ public final class MVisualsRenderer {
                     double ox = (client.world.random.nextDouble() - 0.5) * player.getWidth();
                     double oy = client.world.random.nextDouble() * player.getHeight();
                     double oz = (client.world.random.nextDouble() - 0.5) * player.getWidth();
-                    client.world.addParticle(config.hitColor ? ParticleTypes.DAMAGE_INDICATOR : ParticleTypes.CRIT,
+                    client.world.addParticle(hitParticle(config),
                             player.getX() + ox, player.getY() + oy, player.getZ() + oz,
                             ox * 0.15, 0.04 + client.world.random.nextDouble() * 0.08, oz * 0.15);
                 }
@@ -206,6 +210,16 @@ public final class MVisualsRenderer {
             boolean present = client.world.getPlayers().stream().anyMatch(p -> p.getUuid().equals(id));
             if (!present) iterator.remove();
         }
+    }
+
+    private static net.minecraft.particle.ParticleEffect hitParticle(MVisualsConfig config) {
+        return switch (config.hitParticleStyle == null ? "DAMAGE_INDICATOR" : config.hitParticleStyle) {
+            case "CRIT" -> ParticleTypes.CRIT;
+            case "END_ROD" -> ParticleTypes.END_ROD;
+            case "SOUL_FIRE" -> ParticleTypes.SOUL_FIRE_FLAME;
+            case "HEART" -> ParticleTypes.HEART;
+            default -> config.hitColor ? ParticleTypes.DAMAGE_INDICATOR : ParticleTypes.CRIT;
+        };
     }
 
     private static void renderTargetHud(net.minecraft.client.gui.DrawContext context) {
