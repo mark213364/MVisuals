@@ -429,7 +429,7 @@ public final class MVisualsRenderer {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null || client.player == null || !MVisualsClient.config().damageNumbers) return;
         Vec3d camera = cameraPosition(client.gameRenderer.getCamera());
-        var dispatcher = client.getEntityRenderDispatcher();
+        
         for (Map.Entry<UUID, DamagePopup> entry : DAMAGE_POPUPS.entrySet()) {
             DamagePopup popup = entry.getValue();
             if (popup.ticks <= 0) continue;
@@ -444,7 +444,7 @@ public final class MVisualsRenderer {
             matrices.push();
             matrices.translate(popup.position.x - camera.x, popup.position.y + rise - camera.y,
                     popup.position.z - camera.z);
-            matrices.multiply(dispatcher.getRotation());
+            matrices.multiply(client.gameRenderer.getCamera().getRotation());
             matrices.scale(-0.025f, -0.025f, 0.025f);
             client.textRenderer.draw(label, textWidth, 0, color, true, matrices.peek().getPositionMatrix(),
                     consumers, TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
@@ -496,7 +496,7 @@ public final class MVisualsRenderer {
         context.drawText(client.textRenderer, Text.literal("NEARBY PLAYERS"), x + 7, y + 6, 0xFFC4B5FD, true);
         int row = 0;
         for (PlayerEntity player : nearby) {
-            String name = player.getGameProfile().getName();
+            String name = player.getName().getString();
             if (name.length() > 12) name = name.substring(0, 12);
             String line = name + "  " + String.format(java.util.Locale.ROOT, "%.0fm",
                     client.player.distanceTo(player));
@@ -550,25 +550,25 @@ public final class MVisualsRenderer {
         if (client.world == null || client.player == null || client.textRenderer == null) return;
         MVisualsConfig config = MVisualsClient.config();
         if (!config.nickGlowEnabled) return;
-        Vec3d camera = client.gameRenderer.getCamera().getPos();
-        EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+        Vec3d camera = cameraPosition(client.gameRenderer.getCamera());
+        
         for (PlayerEntity player : client.world.getPlayers()) {
             if (player == client.player || player.isRemoved() || !player.isAlive()) continue;
             if (client.player.squaredDistanceTo(player) > config.renderDistance * config.renderDistance) continue;
-            var override = config.getOverride(player.getGameProfile().getName());
-            String hex = config.colorFor(player.getGameProfile().getName());
+            var override = config.getOverride(player.getName().getString());
+            String hex = config.colorFor(player.getName().getString());
             int rgb;
             try { rgb = Integer.parseInt(hex.substring(1), 16); } catch (RuntimeException ignored) { rgb = 0xFF3B30; }
             int color = 0xFF000000 | rgb;
             boolean drawGlow = override != null && override.enabled ? override.useGlow : config.defaultGlow;
             boolean drawOutline = override != null && override.enabled ? override.useOutline : config.defaultOutline;
-            Text label = Text.literal(player.getGameProfile().getName());
+            Text label = Text.literal(player.getName().getString());
             Text details = Text.literal(String.format(java.util.Locale.ROOT, "%.0f HP  •  %d ARM  •  %.1fm", player.getHealth(), player.getArmor(), client.player.distanceTo(player)));
             float width = -client.textRenderer.getWidth(label) / 2.0f;
             float detailsWidth = -client.textRenderer.getWidth(details) / 2.0f;
             matrices.push();
             matrices.translate(player.getX() - camera.x, player.getY() + player.getHeight() + 0.45 - camera.y, player.getZ() - camera.z);
-            matrices.multiply(dispatcher.getRotation());
+            matrices.multiply(client.gameRenderer.getCamera().getRotation());
             matrices.scale(-0.025f, -0.025f, 0.025f);
             var matrix = matrices.peek().getPositionMatrix();
             if (drawGlow) {
