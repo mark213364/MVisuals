@@ -41,6 +41,8 @@ public final class MVisualsSettingsScreen extends Screen {
         leftRow = addToggle("Armor HUD", () -> config.armorHud, v -> config.armorHud = v, left, leftRow, columnWidth);
         leftRow = addToggle("Potion HUD", () -> config.potionHud, v -> config.potionHud = v, left, leftRow, columnWidth);
         leftRow = addToggle("Coordinates HUD", () -> config.coordinatesHud, v -> config.coordinatesHud = v, left, leftRow, columnWidth);
+        leftRow = addToggle("Default Outline", () -> config.defaultOutline, v -> config.defaultOutline = v, left, leftRow, columnWidth);
+        leftRow = addToggle("Default Glow", () -> config.defaultGlow, v -> config.defaultGlow = v, left, leftRow, columnWidth);
 
         int rightRow = 0;
         rightRow = addToggle("Performance HUD", () -> config.performanceHud, v -> config.performanceHud = v, right, rightRow, columnWidth);
@@ -55,6 +57,8 @@ public final class MVisualsSettingsScreen extends Screen {
         rightRow = addToggle("Improved Nametags", () -> config.improvedNametags, v -> config.improvedNametags = v, right, rightRow, columnWidth);
         rightRow = addToggle("Hide Weather", () -> config.hideWeather, v -> config.hideWeather = v, right, rightRow, columnWidth);
         rightRow = addToggle("China Hat", () -> config.chinaHat, v -> config.chinaHat = v, right, rightRow, columnWidth);
+        rightRow = addToggle("HUD Animations", () -> config.hudAnimations, v -> config.hudAnimations = v, right, rightRow, columnWidth);
+        rightRow = addToggle("Compact HUD", () -> config.compactHud, v -> config.compactHud = v, right, rightRow, columnWidth);
 
         int buttonY = this.height - 34;
         this.addRenderableWidget(Button.builder(Component.literal("Save & Close"), button -> {
@@ -65,7 +69,7 @@ public final class MVisualsSettingsScreen extends Screen {
 
     private int addToggle(String label, Supplier<Boolean> getter, Consumer<Boolean> setter,
                           int x, int row, int width) {
-        int y = 42 + row * 23;
+        int y = 42 + row * 21;
         Button button = Button.builder(toggleLabel(label, getter.get()), widget -> {
             boolean next = !getter.get();
             setter.accept(next);
