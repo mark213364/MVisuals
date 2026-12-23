@@ -51,6 +51,7 @@ public final class MVisualsConfig {
     public double hudScale = 1.0;
     public boolean hudPositionEditor = false;
     public Map<String, HudPosition> hudPositions = new LinkedHashMap<>();
+    public Map<String, Double> hudScales = new LinkedHashMap<>();
     public Map<String, Map<String, Boolean>> visualProfiles = new LinkedHashMap<>();
     public String activeProfile = "Default";
 
@@ -69,6 +70,7 @@ public final class MVisualsConfig {
             MVisualsConfig c = GSON.fromJson(Files.readString(FILE, StandardCharsets.UTF_8), MVisualsConfig.class);
             if (c != null) { if (c.playerOverrides == null) c.playerOverrides = new LinkedHashMap<>();
                 if (c.hudPositions == null) c.hudPositions = new LinkedHashMap<>();
+                if (c.hudScales == null) c.hudScales = new LinkedHashMap<>();
                 if (c.visualProfiles == null) c.visualProfiles = new LinkedHashMap<>();
                 if (c.activeProfile == null) c.activeProfile = "Default";
                 c.hudScale = Math.max(0.5, Math.min(1.5, c.hudScale));
