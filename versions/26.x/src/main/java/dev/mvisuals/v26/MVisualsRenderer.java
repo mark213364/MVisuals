@@ -353,18 +353,33 @@ public final class MVisualsRenderer {
 
     private static void renderCrosshair(Object graphics, int width, int height, MVisualsConfig c) {
         int cx = width / 2, cy = height / 2, color = parseColor(c.crosshairColor);
-        if (c.crosshairOutline) {
-            fill(graphics, cx - c.crosshairGap - c.crosshairThickness - 1, cy - c.crosshairThickness - 1,
-                    cx + c.crosshairGap + c.crosshairThickness + 2, cy + c.crosshairThickness + 2, 0xCC000000);
+        if ("DOT".equals(c.crosshairStyle)) {
+            int radius = Math.max(1, c.crosshairThickness);
+            if (c.crosshairOutline) fill(graphics, cx - radius - 1, cy - radius - 1, cx + radius + 2, cy + radius + 2, 0xCC000000);
+            fill(graphics, cx - radius, cy - radius, cx + radius + 1, cy + radius + 1, color);
+            return;
         }
-        fill(graphics, cx - c.crosshairGap - c.crosshairThickness, cy - c.crosshairThickness,
-                cx - c.crosshairGap, cy + c.crosshairThickness + 1, color);
-        fill(graphics, cx + c.crosshairGap, cy - c.crosshairThickness,
-                cx + c.crosshairGap + c.crosshairThickness, cy + c.crosshairThickness + 1, color);
-        fill(graphics, cx - c.crosshairThickness, cy - c.crosshairGap - c.crosshairThickness,
-                cx + c.crosshairThickness + 1, cy - c.crosshairGap, color);
-        fill(graphics, cx - c.crosshairThickness, cy + c.crosshairGap,
-                cx + c.crosshairThickness + 1, cy + c.crosshairGap + c.crosshairThickness, color);
+        if ("CIRCLE".equals(c.crosshairStyle)) {
+            int radius = Math.max(3, c.crosshairSize);
+            for (int angle = 0; angle < 360; angle += 8) {
+                double radians = Math.toRadians(angle);
+                int px = cx + (int) Math.round(Math.cos(radians) * radius);
+                int py = cy + (int) Math.round(Math.sin(radians) * radius);
+                if (c.crosshairOutline) fill(graphics, px - 2, py - 2, px + 3, py + 3, 0xCC000000);
+                fill(graphics, px - 1, py - 1, px + 2, py + 2, color);
+            }
+            return;
+        }
+        int thickness = Math.max(1, c.crosshairThickness);
+        int gap = Math.max(0, c.crosshairGap);
+        if (c.crosshairOutline) {
+            fill(graphics, cx - gap - thickness - 1, cy - thickness - 1,
+                    cx + gap + thickness + 2, cy + thickness + 2, 0xCC000000);
+        }
+        fill(graphics, cx - gap - thickness, cy - thickness, cx - gap, cy + thickness + 1, color);
+        fill(graphics, cx + gap, cy - thickness, cx + gap + thickness, cy + thickness + 1, color);
+        fill(graphics, cx - thickness, cy - gap - thickness, cx + thickness + 1, cy - gap, color);
+        fill(graphics, cx - thickness, cy + gap, cx + thickness + 1, cy + gap + thickness, color);
     }
 
     private static void panel(Object graphics, Object font, String text, int x, int y, int accent) {
@@ -400,11 +415,17 @@ public final class MVisualsRenderer {
 
     private static Object field(Object target, String name) {
         if (target == null) return null;
-        try { Field f = target.getClass().getField(name); return f.get(target); }
-        catch (ReflectiveOperationException ignored) {
-            try { Field f = target.getClass().getDeclaredField(name); f.setAccessible(true); return f.get(target); }
-            catch (ReflectiveOperationException ignoredAgain) { return null; }
+        Class<?> type = target.getClass();
+        while (type != null) {
+            try {
+                Field f = type.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(target);
+            } catch (ReflectiveOperationException ignored) {
+                type = type.getSuperclass();
+            }
         }
+        return null;
     }
 
     private static Object invokeOr(Object target, String method, Object fallback) {
