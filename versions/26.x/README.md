@@ -1,16 +1,23 @@
 # Minecraft 26.x port
 
-This is a separate, unobfuscated-era Fabric project. The first CI target is
-Minecraft **26.4.1** using the official Fabric toolchain.
+This is a separate Fabric project for the unobfuscated Minecraft 26.x line.
+The CI matrix currently compiles this source family against 26.1.2, 26.2,
+26.3, and 26.4.1.
 
-Minecraft 26.1+ is no longer obfuscated. Fabric's current toolchain uses the
-net.fabricmc.fabric-loom plugin, Java 25, no mappings dependency, and regular
-Gradle dependency configurations. The 1.21.x sources cannot simply be compiled
-unchanged against this API.
+## Ported so far
 
-The 26.x build currently contains the client bootstrap and shared configuration
-model. Rendering, HUD, keybinds, and settings UI are being ported into this
-source family. **This is a development build, not a feature-complete release.**
+- Client-only Nick Glow with per-player overrides and local scoreboard cleanup.
+- HUD extraction adapter that supports the 26.x Fabric HUD callback signatures.
+- Coordinates, FPS, keystrokes, armor durability, food, clock, compass,
+  nearby-player list, target HUD, damage vignette, custom crosshair,
+  totem counter, and active-effect text overlays.
+- Reversible client Fullbright and crosshair-target ESP.
 
-Update Minecraft/Loader/Fabric API/Loom versions from
-https://fabricmc.net/develop/ before adding another 26.x target.
+The renderer is an in-progress port. It does not yet have feature parity with
+the 1.21.x branch: the category settings screen, HUD editor, Mod Menu entry,
+hit particles, player trails, damage numbers, totem-pop notifications,
+improved nametags, and China hat rendering still need dedicated 26.x adapters.
+The current CI proves compilation only; it is not a runtime test.
+
+Minecraft 26.1+ uses official unobfuscated names and Java 25. Check the
+Fabric develop page for each target's current loader, API, and Loom versions.
