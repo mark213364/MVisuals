@@ -40,6 +40,26 @@ public final class MVisualsConfig {
     public boolean damageNumbers = true;
     public boolean nearbyPlayersHud = false;
     public boolean compactHud = false;
+    public boolean totemPopNotifications = true;
+    public boolean customCrosshair = false;
+    public int crosshairSize = 7;
+    public int crosshairGap = 3;
+    public int crosshairThickness = 2;
+    public String crosshairColor = "#FFFFFF";
+    public boolean crosshairOutline = true;
+    public boolean improvedNametags = true;
+    public double hudScale = 1.0;
+    public boolean hudPositionEditor = false;
+    public Map<String, HudPosition> hudPositions = new LinkedHashMap<>();
+    public Map<String, Map<String, Boolean>> visualProfiles = new LinkedHashMap<>();
+    public String activeProfile = "Default";
+
+    public static final class HudPosition {
+        public int x;
+        public int y;
+        public HudPosition() {}
+        public HudPosition(int x, int y) { this.x = x; this.y = y; }
+    }
     public String accentColor = "#8B5CF6";
     public double renderDistance = 64.0;
     public Map<String, PlayerGlowOverride> playerOverrides = new LinkedHashMap<>();
@@ -47,7 +67,15 @@ public final class MVisualsConfig {
     public static MVisualsConfig load() {
         if (Files.exists(FILE)) try {
             MVisualsConfig c = GSON.fromJson(Files.readString(FILE, StandardCharsets.UTF_8), MVisualsConfig.class);
-            if (c != null) { if (c.playerOverrides == null) c.playerOverrides = new LinkedHashMap<>(); return c; }
+            if (c != null) { if (c.playerOverrides == null) c.playerOverrides = new LinkedHashMap<>();
+                if (c.hudPositions == null) c.hudPositions = new LinkedHashMap<>();
+                if (c.visualProfiles == null) c.visualProfiles = new LinkedHashMap<>();
+                if (c.activeProfile == null) c.activeProfile = "Default";
+                c.hudScale = Math.max(0.5, Math.min(1.5, c.hudScale));
+                c.crosshairSize = Math.max(2, Math.min(20, c.crosshairSize));
+                c.crosshairGap = Math.max(0, Math.min(12, c.crosshairGap));
+                c.crosshairThickness = Math.max(1, Math.min(5, c.crosshairThickness));
+                return c; }
         } catch (Exception e) { System.err.println("[MVisuals] Config load failed: " + e.getMessage()); }
         MVisualsConfig c = new MVisualsConfig(); c.save(); return c;
     }
