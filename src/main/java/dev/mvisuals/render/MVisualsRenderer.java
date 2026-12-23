@@ -234,12 +234,23 @@ public final class MVisualsRenderer {
     private static int FiftyEight() { return 58; }
 
 
+
+    private static int hudPositionX(String id, int fallback) {
+        var position = MVisualsClient.config().hudPositions.get(id);
+        return position == null ? fallback : position.x;
+    }
+
+    private static int hudPositionY(String id, int fallback) {
+        var position = MVisualsClient.config().hudPositions.get(id);
+        return position == null ? fallback : position.y;
+    }
+
     private static void renderCoordinatesHud(net.minecraft.client.gui.DrawContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || !MVisualsClient.config().coordinatesHud) return;
         var pos = client.player.getBlockPos();
         String line = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
-        int x = 12, y = 12, w = client.textRenderer.getWidth(line) + 14;
+        int x = hudPositionX("coordinates", 12), y = hudPositionY("coordinates", 12), w = client.textRenderer.getWidth(line) + 14;
         context.fill(x, y, x + w, y + 20, 0xB91A1B27);
         context.fill(x, y, x + 2, y + 20, 0xFF8B5CF6);
         context.drawText(client.textRenderer, Text.literal(line), x + 8, y + 6, 0xFFE5E7EB, false);
@@ -254,7 +265,7 @@ public final class MVisualsRenderer {
             if (entry != null) ping = entry.getLatency();
         }
         String line = "FPS " + client.getCurrentFps() + "  •  " + (ping < 0 ? "Ping --" : "Ping " + ping + "ms");
-        int x = 12, y = 36, w = client.textRenderer.getWidth(line) + 14;
+        int x = hudPositionX("performance", 12), y = hudPositionY("performance", 36), w = client.textRenderer.getWidth(line) + 14;
         context.fill(x, y, x + w, y + 20, 0xB91A1B27);
         context.fill(x, y, x + 2, y + 20, 0xFF38BDF8);
         context.drawText(client.textRenderer, Text.literal(line), x + 8, y + 6, 0xFFE5E7EB, false);
@@ -264,7 +275,7 @@ public final class MVisualsRenderer {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || !MVisualsClient.config().keystrokesHud) return;
         var options = client.options;
-        int x = 12, y = 64, s = 19, gap = 3;
+        int x = hudPositionX("keystrokes", 12), y = hudPositionY("keystrokes", 64), s = 19, gap = 3;
         drawKey(context, client, x + s + gap, y, s, "W", options.forwardKey.isPressed());
         drawKey(context, client, x, y + s + gap, s, "A", options.leftKey.isPressed());
         drawKey(context, client, x + s + gap, y + s + gap, s, "S", options.backKey.isPressed());
@@ -442,8 +453,8 @@ public final class MVisualsRenderer {
                 .sorted(java.util.Comparator.comparingDouble(player -> client.player.squaredDistanceTo(player)))
                 .limit(5).toList();
         if (nearby.isEmpty()) return;
-        int x = client.getWindow().getScaledWidth() - 126;
-        int y = client.getWindow().getScaledHeight() - 48 - nearby.size() * 18;
+        int x = hudPositionX("nearby", client.getWindow().getScaledWidth() - 126);
+        int y = hudPositionY("nearby", client.getWindow().getScaledHeight() - 48 - nearby.size() * 18);
         context.fill(x, y, x + 114, y + 22 + nearby.size() * 18, 0xC91A1B27);
         context.drawText(client.textRenderer, Text.literal("NEARBY PLAYERS"), x + 7, y + 6, 0xFFC4B5FD, true);
         int row = 0;
