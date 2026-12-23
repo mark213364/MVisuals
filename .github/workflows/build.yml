@@ -8,7 +8,24 @@ on:
 
 jobs:
   build:
+    name: Minecraft ${{ matrix.minecraft }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: "1.21.1"
+            yarn: "1.21.1+build.3"
+            loader: "0.16.5"
+            fabric: "0.102.1+1.21.1"
+            modmenu: "11.0.3"
+            cloth: "15.0.130"
+          - minecraft: "1.21.4"
+            yarn: "1.21.4+build.8"
+            loader: "0.16.9"
+            fabric: "0.110.5+1.21.4"
+            modmenu: "13.0.0"
+            cloth: "17.0.144"
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -20,11 +37,18 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.8"
+          gradle-version: "8.11"
       - name: Build mod
-        run: gradle build
+        run: >-
+          gradle build
+          -Pminecraft_version=${{ matrix.minecraft }}
+          -Pyarn_mappings=${{ matrix.yarn }}
+          -Ploader_version=${{ matrix.loader }}
+          -Pfabric_version=${{ matrix.fabric }}
+          -Pmodmenu_version=${{ matrix.modmenu }}
+          -Pcloth_config_version=${{ matrix.cloth }}
       - name: Upload mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: mvisuals-fabric
+          name: mvisuals-fabric-${{ matrix.minecraft }}
           path: build/libs/*.jar
