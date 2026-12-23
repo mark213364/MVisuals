@@ -2,23 +2,89 @@ package dev.mvisuals.render;
 
 import dev.mvisuals.MVisualsClient;
 import dev.mvisuals.config.MVisualsConfig;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.text.Text;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Vec3d;
-import org.joml.Quaternionf;
 
-/** Client-side name glow renderer. Other modules are enabled as their render hooks are implemented. */
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
+
+/** Client-side visual modules and HUD renderers. */
 public final class MVisualsRenderer {
+    private static final Map<UUID, Float> LAST_HEALTH = new HashMap<>();
     private MVisualsRenderer() {}
+
     public static void initialize() {
         WorldRenderEvents.AFTER_ENTITIES.register(context -> renderPlayerLabels(context.matrixStack(), context.consumers()));
+        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> renderTargetHud(drawContext));
+        ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickHitParticles);
     }
+
+    private static void tickHitParticles(MinecraftClient client) {
+        if (client.world == null || client.player == null) { LAST_HEALTH.clear(); return; }
+        MVisualsConfig config = MVisualsClient.config();
+        if (!config.hitParticles) { LAST_HEALTH.clear(); return; }
+        for (PlayerEntity player : client.world.getPlayers()) {
+            if (player == client.player || !player.isAlive()) continue;
+            UUID id = player.getUuid();
+            float health = player.getHealth();
+            Float previous = LAST_HEALTH.put(id, health);
+            if (previous != null && health < previous - 0.01f) {
+                int count = config.hitColor ? 10 : 6;
+                for (int i = 0; i < count; i++) {
+                    double ox = (client.world.random.nextDouble() - 0.5) * player.getWidth();
+                    double oy = client.world.random.nextDouble() * player.getHeight();
+                    double oz = (client.world.random.nextDouble() - 0.5) * player.getWidth();
+                    client.world.addParticle(config.hitColor ? ParticleTypes.DAMAGE_INDICATOR : ParticleTypes.CRIT,
+                            player.getX() + ox, player.getY() + oy, player.getZ() + oz,
+                            ox * 0.15, 0.04 + client.world.random.nextDouble() * 0.08, oz * 0.15);
+                }
+            }
+        }
+        Iterator<UUID> iterator = LAST_HEALTH.keySet().iterator();
+        while (iterator.hasNext()) {
+            UUID id = iterator.next();
+            boolean present = client.world.getPlayers().stream().anyMatch(p -> p.getUuid().equals(id));
+            if (!present) iterator.remove();
+        }
+    }
+
+    private static void renderTargetHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world == null || client.player == null || !MVisualsClient.config().targetHud) return;
+        if (!(client.crosshairTarget instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity target)
+                || target == client.player || !target.isAlive()) return;
+
+        int x = 12, y = client.getWindow().getScaledHeight() - 82, w = 148, h =  FiftyEight();
+        context.fill(x, y, x + w, y + h, 0xD91A1B27);
+        context.fill(x, y, x + 3, y + h, 0xFF8B5CF6);
+        String name = target.getName().getString();
+        if (name.length() > 18) name = name.substring(0, 18);
+        context.drawText(client.textRenderer, Text.literal(name), x + 10, y + 8, 0xFFFFFFFF, true);
+        float max = Math.max(1.0f, target.getMaxHealth());
+        float health = Math.max(0.0f, Math.min(1.0f, target.getHealth() / max));
+        context.drawText(client.textRenderer, Text.literal(String.format(java.util.Locale.ROOT, "%.1f / %.1f HP", target.getHealth(), max)),
+                x + 10, y + 23, 0xFFD1D5DB, false);
+        int barX = x + 10, barY = y + 43, barW = w - 20;
+        context.fill(barX, barY, barX + barW, barY + 6, 0xFF414354);
+        context.fill(barX, barY, barX + Math.round(barW * health), barY + 6, health > 0.5f ? 0xFF55D68B : 0xFFFF626E);
+    }
+
+    private static int FiftyEight() { return 58; }
 
     private static void renderPlayerLabels(MatrixStack matrices, VertexConsumerProvider consumers) {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -29,14 +95,12 @@ public final class MVisualsRenderer {
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
         for (PlayerEntity player : client.world.getPlayers()) {
             if (player == client.player || player.isRemoved() || !player.isAlive()) continue;
-            double distance = client.player.squaredDistanceTo(player);
-            if (distance > config.renderDistance * config.renderDistance) continue;
+            if (client.player.squaredDistanceTo(player) > config.renderDistance * config.renderDistance) continue;
             String hex = config.colorFor(player.getGameProfile().getName());
             int rgb;
             try { rgb = Integer.parseInt(hex.substring(1), 16); } catch (RuntimeException ignored) { rgb = 0xFF3B30; }
             int color = 0xFF000000 | rgb;
-            Text label = player.getGameProfile().getName().equals(client.player.getGameProfile().getName())
-                    ? player.getDisplayName() : Text.literal(player.getGameProfile().getName());
+            Text label = Text.literal(player.getGameProfile().getName());
             float width = -client.textRenderer.getWidth(label) / 2.0f;
             matrices.push();
             matrices.translate(player.getX() - camera.x, player.getY() + player.getHeight() + 0.45 - camera.y, player.getZ() - camera.z);
@@ -47,15 +111,15 @@ public final class MVisualsRenderer {
                 int glow = (color & 0x00FFFFFF) | 0x66000000;
                 for (int ox=-2; ox<=2; ox+=2) for (int oy=-2; oy<=2; oy+=2)
                     client.textRenderer.draw(label, width+ox, oy, glow, false, matrix, consumers,
-                            net.minecraft.client.font.TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                            TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
             }
             if (config.defaultOutline) {
                 for (int ox=-1; ox<=1; ox++) for (int oy=-1; oy<=1; oy++) if (ox!=0 || oy!=0)
                     client.textRenderer.draw(label, width+ox, oy, 0xFF101018, false, matrix, consumers,
-                            net.minecraft.client.font.TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                            TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
             }
             client.textRenderer.draw(label, width, 0, color, false, matrix, consumers,
-                    net.minecraft.client.font.TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
             matrices.pop();
         }
     }
