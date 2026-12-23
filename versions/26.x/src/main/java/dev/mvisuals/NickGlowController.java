@@ -1,5 +1,6 @@
 package dev.mvisuals;
 
+import dev.mvisuals.v26.MVisualsClient;
 import dev.mvisuals.config.MVisualsConfig;
 import dev.mvisuals.config.PlayerGlowOverride;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -69,7 +70,7 @@ public final class NickGlowController {
 
             UUID id = player.getUUID();
             seen.add(id);
-            PlayerGlowOverride override = config.getOverride(player.getGameProfile().getName());
+            PlayerGlowOverride override = config.getOverride(player.getGameProfile().name());
             boolean enabled = override == null || override.enabled;
             if (!enabled) {
                 restore(id);
@@ -83,7 +84,7 @@ public final class NickGlowController {
                 continue;
             }
 
-            apply(player, scoreboard, config.colorFor(player.getGameProfile().getName()), outline || glow);
+            apply(player, scoreboard, config.colorFor(player.getGameProfile().name()), outline || glow);
         }
 
         for (UUID id : new HashSet<>(APPLIED.keySet())) {

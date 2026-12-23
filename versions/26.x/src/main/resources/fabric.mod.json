@@ -6,7 +6,7 @@
   "description": "Client-side visual customization.",
   "authors": ["MVisuals contributors"],
   "environment": "client",
-  "entrypoints": { "client": ["dev.mvisuals.MVisualsClient"] },
+  "entrypoints": { "client": ["dev.mvisuals.v26.MVisualsClient"] },
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "${minecraft_version}",
