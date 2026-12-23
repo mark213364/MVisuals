@@ -52,7 +52,7 @@ public final class MVisualsConfigScreen extends Screen {
     private void add(String n, java.util.function.BooleanSupplier g, java.util.function.Consumer<Boolean> s) { toggles.add(new Toggle(n,g,s)); }
 
     @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        this.renderBackground(ctx);
+        this.renderBackground(ctx, mouseX, mouseY, delta);
         panelX = (width-panelW)/2; panelY = (height-panelH)/2;
         ctx.fill(panelX, panelY, panelX+panelW, panelY+panelH, 0xF0181924);
         ctx.fill(panelX, panelY, panelX+panelW, panelY+34, 0xFF202235);
