@@ -15,6 +15,7 @@ public final class MVisualsSettingsScreen extends Screen {
     private final Screen parent;
     private final MVisualsConfig config;
     private final List<Button> toggleButtons = new ArrayList<>();
+    private static final String[] PALETTE = {"#FF3B30", "#35D07F", "#38BDF8", "#F59E0B", "#D946EF", "#FFFFFF", "#8B5CF6", "#00D4AA"};
 
     public MVisualsSettingsScreen(Screen parent) {
         super(Component.literal("MVisuals"));
@@ -25,6 +26,13 @@ public final class MVisualsSettingsScreen extends Screen {
     @Override
     protected void init() {
         toggleButtons.clear();
+        this.addRenderableWidget(Button.builder(Component.literal("Nick Glow Color: " + config.defaultPlayerColor), button -> {
+            int index = 0;
+            for (int i = 0; i < PALETTE.length; i++) if (PALETTE[i].equalsIgnoreCase(config.defaultPlayerColor)) index = i;
+            config.defaultPlayerColor = PALETTE[(index + 1) % PALETTE.length];
+            config.save();
+            button.setMessage(Component.literal("Nick Glow Color: " + config.defaultPlayerColor));
+        }).bounds(this.width / 2 - 115, 14, 230, 20).build());
         int columnWidth = Math.min(250, (this.width - 80) / 2);
         int left = (this.width - columnWidth * 2 - 12) / 2;
         int right = left + columnWidth + 12;
@@ -61,6 +69,9 @@ public final class MVisualsSettingsScreen extends Screen {
         rightRow = addToggle("Compact HUD", () -> config.compactHud, v -> config.compactHud = v, right, rightRow, columnWidth);
 
         int buttonY = this.height - 34;
+        this.addRenderableWidget(Button.builder(Component.literal("Player Colors"), button ->
+                this.minecraft.setScreen(new MVisualsPlayerColorsScreen(this)))
+                .bounds(this.width / 2 - 210, buttonY, 100, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Save & Close"), button -> {
             config.save();
             this.onClose();
