@@ -83,6 +83,55 @@ public final class MVisualsConfig {
         try { Files.createDirectories(FILE.getParent()); Files.writeString(FILE, GSON.toJson(this), StandardCharsets.UTF_8); }
         catch (IOException e) { System.err.println("[MVisuals] Config save failed: " + e.getMessage()); }
     }
+
+    public void saveVisualProfile(String name) {
+        if (name == null || name.isBlank()) return;
+        Map<String, Boolean> values = new LinkedHashMap<>();
+        values.put("nickGlowEnabled", nickGlowEnabled);
+        values.put("hitParticles", hitParticles);
+        values.put("targetHud", targetHud);
+        values.put("targetEsp", targetEsp);
+        values.put("playerTrails", playerTrails);
+        values.put("fullbright", fullbright);
+        values.put("damageNumbers", damageNumbers);
+        values.put("customCrosshair", customCrosshair);
+        values.put("improvedNametags", improvedNametags);
+        values.put("totemPopNotifications", totemPopNotifications);
+        values.put("armorHud", armorHud);
+        values.put("potionHud", potionHud);
+        values.put("coordinatesHud", coordinatesHud);
+        values.put("performanceHud", performanceHud);
+        values.put("keystrokesHud", keystrokesHud);
+        values.put("nearbyPlayersHud", nearbyPlayersHud);
+        visualProfiles.put(name, values);
+        activeProfile = name;
+        save();
+    }
+
+    public boolean loadVisualProfile(String name) {
+        Map<String, Boolean> values = visualProfiles.get(name);
+        if (values == null) return false;
+        nickGlowEnabled = values.getOrDefault("nickGlowEnabled", nickGlowEnabled);
+        hitParticles = values.getOrDefault("hitParticles", hitParticles);
+        targetHud = values.getOrDefault("targetHud", targetHud);
+        targetEsp = values.getOrDefault("targetEsp", targetEsp);
+        playerTrails = values.getOrDefault("playerTrails", playerTrails);
+        fullbright = values.getOrDefault("fullbright", fullbright);
+        damageNumbers = values.getOrDefault("damageNumbers", damageNumbers);
+        customCrosshair = values.getOrDefault("customCrosshair", customCrosshair);
+        improvedNametags = values.getOrDefault("improvedNametags", improvedNametags);
+        totemPopNotifications = values.getOrDefault("totemPopNotifications", totemPopNotifications);
+        armorHud = values.getOrDefault("armorHud", armorHud);
+        potionHud = values.getOrDefault("potionHud", potionHud);
+        coordinatesHud = values.getOrDefault("coordinatesHud", coordinatesHud);
+        performanceHud = values.getOrDefault("performanceHud", performanceHud);
+        keystrokesHud = values.getOrDefault("keystrokesHud", keystrokesHud);
+        nearbyPlayersHud = values.getOrDefault("nearbyPlayersHud", nearbyPlayersHud);
+        activeProfile = name;
+        save();
+        return true;
+    }
+
     public PlayerGlowOverride getOverride(String name) { return name == null ? null : playerOverrides.get(key(name)); }
     public void setOverride(String name, PlayerGlowOverride value) {
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Player name cannot be blank");
