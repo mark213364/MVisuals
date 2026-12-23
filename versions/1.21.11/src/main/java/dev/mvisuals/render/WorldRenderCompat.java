@@ -4,9 +4,9 @@ public final class WorldRenderCompat {
  private WorldRenderCompat() {}
  public static void register() {
   WorldRenderEvents.AFTER_ENTITIES.register(context -> {
-   if (context.matrixStack() == null || context.consumers() == null) return;
-   MVisualsRenderer.renderPlayerLabels(context.matrixStack(), context.consumers());
-   MVisualsRenderer.renderDamageNumbers(context.matrixStack(), context.consumers());
+   if (context.matrices() == null || context.consumers() == null) return;
+   MVisualsRenderer.renderPlayerLabels(context.matrices(), context.consumers());
+   MVisualsRenderer.renderDamageNumbers(context.matrices(), context.consumers());
   });
  }
 }
