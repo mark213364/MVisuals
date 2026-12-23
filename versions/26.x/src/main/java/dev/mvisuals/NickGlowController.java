@@ -8,7 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
-import net.minecraft.ChatFormatting;
+import java.lang.reflect.Method;
+import java.lang.reflect.ParameterizedType;
+import java.util.Optional;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -114,8 +116,7 @@ public final class NickGlowController {
             }
         }
 
-        ChatFormatting color = nearestTeamColor(parseRgb(hexColor));
-        applied.visualTeam.setColor(color);
+        setTeamColor(applied.visualTeam, parseRgb(hexColor));
         if (scoreboard.getPlayersTeam(scoreboardName) != applied.visualTeam) {
             scoreboard.removePlayerFromTeam(scoreboardName);
             scoreboard.addPlayerToTeam(scoreboardName, applied.visualTeam);
@@ -131,11 +132,11 @@ public final class NickGlowController {
         }
     }
 
-    private static ChatFormatting nearestTeamColor(int rgb) {
-        ChatFormatting best = ChatFormatting.RED;
+    private static String nearestTeamColorName(int rgb) {
+        String best = "RED";
         long bestDistance = Long.MAX_VALUE;
-        for (ChatFormatting candidate : ChatFormatting.values()) {
-            int other = switch (candidate.name()) {
+        for (String candidate : new String[]{"BLACK", "DARK_BLUE", "DARK_GREEN", "DARK_AQUA", "DARK_RED", "DARK_PURPLE", "GOLD", "GRAY", "DARK_GRAY", "BLUE", "GREEN", "AQUA", "RED", "LIGHT_PURPLE", "YELLOW", "WHITE"}) {
+            int other = switch (candidate) {
                 case "BLACK" -> 0x000000;
                 case "DARK_BLUE" -> 0x0000AA;
                 case "DARK_GREEN" -> 0x00AA00;
@@ -165,6 +166,28 @@ public final class NickGlowController {
             }
         }
         return best;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void setTeamColor(PlayerTeam team, int rgb) {
+        String colorName = nearestTeamColorName(rgb);
+        try {
+            Method setter;
+            try {
+                setter = team.getClass().getMethod("setColor", Optional.class);
+                java.lang.reflect.Type generic = setter.getGenericParameterTypes()[0];
+                Class<?> colorType = (Class<?>) ((ParameterizedType) generic).getActualTypeArguments()[0];
+                Object color = Enum.valueOf((Class<? extends Enum>) colorType.asSubclass(Enum.class), colorName);
+                setter.invoke(team, Optional.of(color));
+            } catch (NoSuchMethodException ignored) {
+                Class<?> formatting = Class.forName("net.minecraft.ChatFormatting");
+                Object color = Enum.valueOf((Class<? extends Enum>) formatting.asSubclass(Enum.class), colorName);
+                setter = team.getClass().getMethod("setColor", formatting);
+                setter.invoke(team, color);
+            }
+        } catch (ReflectiveOperationException | ClassCastException ignored) {
+            // Keep the outline functional with its default color if a future API changes again.
+        }
     }
 
     private static void restore(UUID id) {
