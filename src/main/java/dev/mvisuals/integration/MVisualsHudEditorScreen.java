@@ -37,9 +37,14 @@ public final class MVisualsHudEditorScreen extends Screen {
 
     private void drawWidget(DrawContext context, String id, String label, int defaultX, int defaultY, int w, int h) {
         MVisualsConfig.HudPosition p = position(id, defaultX, defaultY);
-        context.fill(p.x, p.y, p.x + w, p.y + h, 0xCC222535);
-        context.fill(p.x, p.y, p.x + 3, p.y + h, 0xFF8B5CF6);
-        context.drawText(textRenderer, label, p.x + 9, p.y + 7, 0xFFFFFFFF, true);
+        float scale = (float) Math.max(0.5, Math.min(2.0, config.hudScales.getOrDefault(id, 1.0)));
+        context.getMatrices().push();
+        context.getMatrices().translate(p.x, p.y, 0);
+        context.getMatrices().scale(scale, scale, 1.0f);
+        context.fill(0, 0, w, h, 0xCC222535);
+        context.fill(0, 0, 3, h, 0xFF8B5CF6);
+        context.drawText(textRenderer, label, 9, 7, 0xFFFFFFFF, true);
+        context.getMatrices().pop();
     }
 
     @Override
@@ -49,10 +54,11 @@ public final class MVisualsHudEditorScreen extends Screen {
         int[][] bounds = {{12,12,150,22},{12,40,150,22},{12,68,150,58},{width-150,height-130,138,72}};
         for (int i = ids.length - 1; i >= 0; i--) {
             MVisualsConfig.HudPosition p = position(ids[i], bounds[i][0], bounds[i][1]);
-            if (mouseX >= p.x && mouseX <= p.x + bounds[i][2] && mouseY >= p.y && mouseY <= p.y + bounds[i][3]) {
+            double scale = config.hudScales.getOrDefault(ids[i], 1.0);
+            if (mouseX >= p.x && mouseX <= p.x + bounds[i][2] * scale && mouseY >= p.y && mouseY <= p.y + bounds[i][3] * scale) {
                 dragging = ids[i];
-                dragOffsetX = (int) mouseX - p.x;
-                dragOffsetY = (int) mouseY - p.y;
+                dragOffsetX = (int) ((mouseX - p.x) / scale);
+                dragOffsetY = (int) ((mouseY - p.y) / scale);
                 return true;
             }
         }
@@ -64,8 +70,9 @@ public final class MVisualsHudEditorScreen extends Screen {
         if (dragging == null || button != 0) return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
         MVisualsConfig.HudPosition p = config.hudPositions.get(dragging);
         if (p != null) {
-            p.x = Math.max(0, Math.min(width - 80, (int) mouseX - dragOffsetX));
-            p.y = Math.max(0, Math.min(height - 24, (int) mouseY - dragOffsetY));
+            double scale = config.hudScales.getOrDefault(dragging, 1.0);
+            p.x = Math.max(0, Math.min(width - 80, (int) mouseX - (int) (dragOffsetX * scale)));
+            p.y = Math.max(0, Math.min(height - 24, (int) mouseY - (int) (dragOffsetY * scale)));
         }
         return true;
     }
@@ -74,6 +81,21 @@ public final class MVisualsHudEditorScreen extends Screen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == 0) dragging = null;
         return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        String[] ids = {"coordinates", "performance", "keystrokes", "nearby"};
+        int[][] bounds = {{12,12,150,22},{12,40,150,22},{12,68,150,58},{width-150,height-130,138,72}};
+        for (int i = ids.length - 1; i >= 0; i--) {
+            MVisualsConfig.HudPosition p = position(ids[i], bounds[i][0], bounds[i][1]);
+            double scale = config.hudScales.getOrDefault(ids[i], 1.0);
+            if (mouseX >= p.x && mouseX <= p.x + bounds[i][2] * scale && mouseY >= p.y && mouseY <= p.y + bounds[i][3] * scale) {
+                config.hudScales.put(ids[i], Math.max(0.5, Math.min(2.0, scale + (verticalAmount > 0 ? 0.05 : -0.05))));
+                return true;
+            }
+        }
+        return true;
     }
 
     @Override
