@@ -48,6 +48,9 @@ public final class MVisualsConfig {
     public String crosshairColor = "#FFFFFF";
     public boolean crosshairOutline = true;
     public boolean improvedNametags = true;
+    public boolean hudAnimations = true;
+    public String hitParticleStyle = "DAMAGE_INDICATOR";
+    public double hudAnimationSpeed = 0.18;
     public double hudScale = 1.0;
     public boolean hudPositionEditor = false;
     public Map<String, HudPosition> hudPositions = new LinkedHashMap<>();
@@ -77,6 +80,8 @@ public final class MVisualsConfig {
                 c.crosshairSize = Math.max(2, Math.min(20, c.crosshairSize));
                 c.crosshairGap = Math.max(0, Math.min(12, c.crosshairGap));
                 c.crosshairThickness = Math.max(1, Math.min(5, c.crosshairThickness));
+                if (c.hitParticleStyle == null) c.hitParticleStyle = "DAMAGE_INDICATOR";
+                c.hudAnimationSpeed = Math.max(0.05, Math.min(0.5, c.hudAnimationSpeed));
                 return c; }
         } catch (Exception e) { System.err.println("[MVisuals] Config load failed: " + e.getMessage()); }
         MVisualsConfig c = new MVisualsConfig(); c.save(); return c;
