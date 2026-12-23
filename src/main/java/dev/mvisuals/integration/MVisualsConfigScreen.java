@@ -48,6 +48,8 @@ public final class MVisualsConfigScreen extends Screen {
                 add("Totem Counter", () -> config.totemHud, v -> config.totemHud = v);
                 add("Durability HUD", () -> config.durabilityHud, v -> config.durabilityHud = v);
                 add("Compass HUD", () -> config.compassHud, v -> config.compassHud = v);
+                add("Hunger HUD", () -> config.hungerHud, v -> config.hungerHud = v);
+                add("Clock HUD", () -> config.clockHud, v -> config.clockHud = v);
             }
             case 3 -> {
                 add("Default Outline", () -> config.defaultOutline, v -> config.defaultOutline = v);
