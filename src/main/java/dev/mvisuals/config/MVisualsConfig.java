@@ -3,7 +3,6 @@ package dev.mvisuals.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -12,73 +11,48 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Client-only configuration persisted under .minecraft/config. */
 public final class MVisualsConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("mvisuals.json");
-
     public boolean nickGlowEnabled = true;
     public String defaultPlayerColor = "#FF3B30";
     public boolean defaultOutline = true;
     public boolean defaultGlow = true;
-
-    /** Keys are player names, normalized case-insensitively when accessed. */
+    public boolean hitParticles = true;
+    public boolean hitColor = true;
+    public boolean targetHud = true;
+    public boolean targetEsp = false;
+    public boolean playerTrails = false;
+    public boolean chinaHat = false;
+    public boolean fullbright = false;
+    public boolean hideWeather = false;
+    public boolean damageVignette = true;
+    public boolean armorHud = true;
+    public boolean potionHud = true;
+    public String accentColor = "#8B5CF6";
+    public double renderDistance = 64.0;
     public Map<String, PlayerGlowOverride> playerOverrides = new LinkedHashMap<>();
 
     public static MVisualsConfig load() {
-        if (Files.exists(FILE)) {
-            try {
-                MVisualsConfig loaded = GSON.fromJson(
-                        Files.readString(FILE, StandardCharsets.UTF_8), MVisualsConfig.class);
-                if (loaded != null) {
-                    if (loaded.playerOverrides == null) loaded.playerOverrides = new LinkedHashMap<>();
-                    return loaded;
-                }
-            } catch (Exception exception) {
-                System.err.println("[MVisuals] Could not read config; using defaults: " + exception.getMessage());
-            }
-        }
-        MVisualsConfig config = new MVisualsConfig();
-        config.save();
-        return config;
+        if (Files.exists(FILE)) try {
+            MVisualsConfig c = GSON.fromJson(Files.readString(FILE, StandardCharsets.UTF_8), MVisualsConfig.class);
+            if (c != null) { if (c.playerOverrides == null) c.playerOverrides = new LinkedHashMap<>(); return c; }
+        } catch (Exception e) { System.err.println("[MVisuals] Config load failed: " + e.getMessage()); }
+        MVisualsConfig c = new MVisualsConfig(); c.save(); return c;
     }
-
     public void save() {
-        try {
-            Files.createDirectories(FILE.getParent());
-            Files.writeString(FILE, GSON.toJson(this), StandardCharsets.UTF_8);
-        } catch (IOException exception) {
-            System.err.println("[MVisuals] Could not save config: " + exception.getMessage());
-        }
+        try { Files.createDirectories(FILE.getParent()); Files.writeString(FILE, GSON.toJson(this), StandardCharsets.UTF_8); }
+        catch (IOException e) { System.err.println("[MVisuals] Config save failed: " + e.getMessage()); }
     }
-
-    public PlayerGlowOverride getOverride(String playerName) {
-        return playerOverrides.get(key(playerName));
+    public PlayerGlowOverride getOverride(String name) { return name == null ? null : playerOverrides.get(key(name)); }
+    public void setOverride(String name, PlayerGlowOverride value) {
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Player name cannot be blank");
+        playerOverrides.put(key(name), value); save();
     }
-
-    public void setOverride(String playerName, PlayerGlowOverride override) {
-        if (playerName == null || playerName.isBlank()) {
-            throw new IllegalArgumentException("Player name cannot be blank");
-        }
-        playerOverrides.put(key(playerName), override);
-        save();
+    public void removeOverride(String name) { if (name != null) { playerOverrides.remove(key(name)); save(); } }
+    public String colorFor(String name) {
+        PlayerGlowOverride o = getOverride(name);
+        return o != null && o.enabled ? PlayerGlowOverride.normalizeColor(o.color) : PlayerGlowOverride.normalizeColor(defaultPlayerColor);
     }
-
-    public void removeOverride(String playerName) {
-        if (playerName != null) {
-            playerOverrides.remove(key(playerName));
-            save();
-        }
-    }
-
-    public String colorFor(String playerName) {
-        PlayerGlowOverride override = getOverride(playerName);
-        return override != null && override.enabled
-                ? PlayerGlowOverride.normalizeColor(override.color)
-                : PlayerGlowOverride.normalizeColor(defaultPlayerColor);
-    }
-
-    private static String key(String name) {
-        return name.trim().toLowerCase(Locale.ROOT);
-    }
+    private static String key(String name) { return name.trim().toLowerCase(Locale.ROOT); }
 }
