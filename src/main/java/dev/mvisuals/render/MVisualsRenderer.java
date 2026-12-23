@@ -66,15 +66,15 @@ public final class MVisualsRenderer {
             renderDamageVignette(drawContext);
             renderArmorHud(drawContext);
             renderPotionHud(drawContext);
-            renderCoordinatesHud(drawContext);
-            renderPerformanceHud(drawContext);
-            renderKeystrokesHud(drawContext);
+            renderScaledWidget(drawContext, "coordinates", 12, 12, () -> renderCoordinatesHud(drawContext));
+            renderScaledWidget(drawContext, "performance", 12, 36, () -> renderPerformanceHud(drawContext));
+            renderScaledWidget(drawContext, "keystrokes", 12, 64, () -> renderKeystrokesHud(drawContext));
             renderTotemHud(drawContext);
             renderDurabilityHud(drawContext);
             renderCompassHud(drawContext);
             renderHungerHud(drawContext);
             renderClockHud(drawContext);
-            renderNearbyPlayersHud(drawContext);
+            renderScaledWidget(drawContext, "nearby", clientWidthMinus126(), clientHeightMinus138(), () -> renderNearbyPlayersHud(drawContext));
             renderTotemPopNotifications(drawContext);
             drawContext.getMatrices().pop();
             renderCustomCrosshair(drawContext);
@@ -234,6 +234,22 @@ public final class MVisualsRenderer {
     private static int FiftyEight() { return 58; }
 
 
+
+    private static int clientWidthMinus126() { return MinecraftClient.getInstance().getWindow().getScaledWidth() - 126; }
+    private static int clientHeightMinus138() { return MinecraftClient.getInstance().getWindow().getScaledHeight() - 138; }
+
+    private static void renderScaledWidget(net.minecraft.client.gui.DrawContext context, String id, int fallbackX, int fallbackY, Runnable renderer) {
+        double scale = MVisualsClient.config().hudScales.getOrDefault(id, 1.0);
+        if (Math.abs(scale - 1.0) < 0.001) { renderer.run(); return; }
+        int x = hudPositionX(id, fallbackX);
+        int y = hudPositionY(id, fallbackY);
+        context.getMatrices().push();
+        context.getMatrices().translate(x, y, 0);
+        context.getMatrices().scale((float) scale, (float) scale, 1.0f);
+        context.getMatrices().translate(-x, -y, 0);
+        renderer.run();
+        context.getMatrices().pop();
+    }
 
     private static int hudPositionX(String id, int fallback) {
         var position = MVisualsClient.config().hudPositions.get(id);
