@@ -47,6 +47,7 @@ public final class MVisualsConfig {
     public int crosshairThickness = 2;
     public String crosshairColor = "#FFFFFF";
     public boolean crosshairOutline = true;
+    public String crosshairStyle = "CROSS";
     public boolean improvedNametags = true;
     public boolean hudAnimations = true;
     public String hitParticleStyle = "DAMAGE_INDICATOR";
@@ -80,6 +81,7 @@ public final class MVisualsConfig {
                 c.crosshairSize = Math.max(2, Math.min(20, c.crosshairSize));
                 c.crosshairGap = Math.max(0, Math.min(12, c.crosshairGap));
                 c.crosshairThickness = Math.max(1, Math.min(5, c.crosshairThickness));
+                if (c.crosshairStyle == null || !java.util.List.of("CROSS", "DOT", "CIRCLE").contains(c.crosshairStyle)) c.crosshairStyle = "CROSS";
                 if (c.hitParticleStyle == null) c.hitParticleStyle = "DAMAGE_INDICATOR";
                 c.hudAnimationSpeed = Math.max(0.05, Math.min(0.5, c.hudAnimationSpeed));
                 return c; }
