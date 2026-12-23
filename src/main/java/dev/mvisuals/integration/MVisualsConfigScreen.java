@@ -17,7 +17,7 @@ public final class MVisualsConfigScreen extends Screen {
     private final MVisualsConfig config;
     private final List<Toggle> toggles = new ArrayList<>();
     private int panelX, panelY, panelW = 330, panelH = 310, selected = 0, scroll = 0;
-    private static final String[] CATEGORIES = {"Combat", "Render", "HUD", "Players", "Theme", "Advanced"};
+    private static final String[] CATEGORIES = {"Combat", "Render", "HUD", "Players", "Theme", "Advanced", "Crosshair"};
     private record Toggle(String name, java.util.function.BooleanSupplier get, java.util.function.Consumer<Boolean> set) {}
     private MVisualsConfigScreen(Screen parent) { super(Text.literal("MVisuals")); this.parent = parent; this.config = MVisualsClient.config(); }
     public static Screen create(Screen parent) { return new MVisualsConfigScreen(parent); }
@@ -63,9 +63,10 @@ public final class MVisualsConfigScreen extends Screen {
             }
             case 5 -> {
                 add("Totem Pop Notifications", () -> config.totemPopNotifications, v -> config.totemPopNotifications = v);
-                add("Custom Crosshair", () -> config.customCrosshair, v -> config.customCrosshair = v);
                 add("Enhanced Nametags", () -> config.improvedNametags, v -> config.improvedNametags = v);
-                add("HUD Position Editor", () -> config.hudPositionEditor, v -> config.hudPositionEditor = v);
+            }
+            case 6 -> {
+                add("Custom Crosshair", () -> config.customCrosshair, v -> config.customCrosshair = v);
                 add("Crosshair Outline", () -> config.crosshairOutline, v -> config.crosshairOutline = v);
             }
         }
@@ -99,6 +100,7 @@ public final class MVisualsConfigScreen extends Screen {
             ctx.fill(enabled?bx+19:bx+3,y+1,enabled?bx+32:bx+16,y+13,0xFFFFFFFF);
         }
         if (selected == 3) renderPlayerOverrides(ctx);
+        if (selected == 6) renderCrosshairControls(ctx);
         if (selected == 5) {
             int scaleY = panelY + 205;
             ctx.drawText(textRenderer, "HUD Scale  " + String.format(java.util.Locale.ROOT, "%.2fx", config.hudScale), panelX + 108, scaleY + 5, 0xFFE5E7EB, false);
@@ -117,6 +119,25 @@ public final class MVisualsConfigScreen extends Screen {
         }
         ctx.drawText(textRenderer,"Open menu: " + MVisualsClient.menuKeyName(),panelX+12,panelY+panelH-17,0xFF777E91,false);
         super.render(ctx,mouseX,mouseY,delta);
+    }
+
+    private void renderCrosshairControls(DrawContext ctx) {
+        String[] labels = {"Size", "Gap", "Thickness"};
+        int[] values = {config.crosshairSize, config.crosshairGap, config.crosshairThickness};
+        int[] ys = {panelY + 125, panelY + 158, panelY + 191};
+        for (int i = 0; i < labels.length; i++) {
+            ctx.drawText(textRenderer, labels[i] + "  " + values[i], panelX + 112, ys[i] + 6, 0xFFE5E7EB, false);
+            ctx.fill(panelX + 235, ys[i], panelX + 258, ys[i] + 22, 0xFF393052);
+            ctx.fill(panelX + 264, ys[i], panelX + 287, ys[i] + 22, 0xFF393052);
+            ctx.drawCenteredTextWithShadow(textRenderer, "-", panelX + 246, ys[i] + 7, 0xFFFFFFFF);
+            ctx.drawCenteredTextWithShadow(textRenderer, "+", panelX + 275, ys[i] + 7, 0xFFFFFFFF);
+        }
+        int colorY = panelY + 224;
+        ctx.drawText(textRenderer, "Color", panelX + 112, colorY + 6, 0xFFE5E7EB, false);
+        int color = 0xFFFFFFFF;
+        try { color = 0xFF000000 | Integer.parseInt(config.crosshairColor.replace("#", ""), 16); } catch (RuntimeException ignored) { }
+        ctx.fill(panelX + 235, colorY, panelX + 287, colorY + 22, color);
+        ctx.drawText(textRenderer, config.crosshairColor, panelX + 112, colorY + 34, 0xFF9CA3AF, false);
     }
 
     private void renderPlayerOverrides(DrawContext ctx) {
@@ -179,6 +200,26 @@ public final class MVisualsConfigScreen extends Screen {
                     return true;
                 }
                 row++;
+            }
+        }
+        if (selected == 6 && button == 0) {
+            int[] ys = {panelY + 125, panelY + 158, panelY + 191};
+            for (int i = 0; i < ys.length; i++) {
+                if (my < ys[i] || my > ys[i] + 22 || mx < panelX + 235 || mx > panelX + 287) continue;
+                int delta = mx < panelX + 260 ? -1 : 1;
+                if (i == 0) config.crosshairSize = Math.max(2, Math.min(20, config.crosshairSize + delta));
+                if (i == 1) config.crosshairGap = Math.max(0, Math.min(12, config.crosshairGap + delta));
+                if (i == 2) config.crosshairThickness = Math.max(1, Math.min(5, config.crosshairThickness + delta));
+                config.save();
+                return true;
+            }
+            if (my >= panelY + 224 && my <= panelY + 246 && mx >= panelX + 235 && mx <= panelX + 287) {
+                String[] colors = {"#FFFFFF", "#FF3B30", "#35D07F", "#38BDF8", "#F59E0B", "#D946EF"};
+                int index = 0;
+                for (int i = 0; i < colors.length; i++) if (colors[i].equalsIgnoreCase(config.crosshairColor)) index = i;
+                config.crosshairColor = colors[(index + 1) % colors.length];
+                config.save();
+                return true;
             }
         }
         if (selected == 5 && (button == 0 || button == 1)) {
