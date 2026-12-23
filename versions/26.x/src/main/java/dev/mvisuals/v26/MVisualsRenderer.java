@@ -168,15 +168,18 @@ public final class MVisualsRenderer {
             }
             y += 27;
         }
-        if (c.armorHud) {
+        if (c.armorHud || c.durabilityHud) {
             Object inventory = invoke(client.player, "getInventory");
             for (int slot = 0; slot < 4; slot++) {
                 Object stack = invoke(inventory, "getArmor", slot);
-                if (stack == null) continue;
+                if (stack == null || Boolean.TRUE.equals(invoke(stack, "isEmpty"))) continue;
+                int itemX = 12 + slot * 42;
+                if (c.armorHud) invoke(graphics, "item", stack, itemX, height - 58);
                 int damage = number(invoke(stack, "getDamageValue"), 0);
                 int max = number(invoke(stack, "getMaxDamage"), 0);
-                if (max > 0) drawText(graphics, font, (slot == 0 ? "H " : slot == 1 ? "C " : slot == 2 ? "L " : "B ")
-                        + Math.max(0, max - damage), 12 + slot * 42, height - 42, 0xFFE5E7EB);
+                if (c.durabilityHud && max > 0) drawText(graphics, font,
+                        (slot == 0 ? "H " : slot == 1 ? "C " : slot == 2 ? "L " : "B ")
+                                + Math.max(0, max - damage), itemX, height - 38, 0xFFE5E7EB);
             }
         }
         if (c.hungerHud) {
