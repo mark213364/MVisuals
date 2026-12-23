@@ -2,6 +2,7 @@ package dev.mvisuals.integration;
 
 import dev.mvisuals.MVisualsClient;
 import dev.mvisuals.config.MVisualsConfig;
+import dev.mvisuals.render.HudMatrices;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -38,13 +39,13 @@ public final class MVisualsHudEditorScreen extends Screen {
     private void drawWidget(DrawContext context, String id, String label, int defaultX, int defaultY, int w, int h) {
         MVisualsConfig.HudPosition p = position(id, defaultX, defaultY);
         float scale = (float) Math.max(0.5, Math.min(2.0, config.hudScales.getOrDefault(id, 1.0)));
-        context.getMatrices().push();
-        context.getMatrices().translate(p.x, p.y, 0);
-        context.getMatrices().scale(scale, scale, 1.0f);
+        HudMatrices.push(context);
+        HudMatrices.translate(context, p.x, p.y);
+        HudMatrices.scale(context, scale, scale);
         context.fill(0, 0, w, h, 0xCC222535);
         context.fill(0, 0, 3, h, 0xFF8B5CF6);
         context.drawText(textRenderer, label, 9, 7, 0xFFFFFFFF, true);
-        context.getMatrices().pop();
+        HudMatrices.pop(context);
     }
 
     @Override
