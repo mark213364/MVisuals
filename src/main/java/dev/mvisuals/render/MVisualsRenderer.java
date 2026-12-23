@@ -41,6 +41,9 @@ public final class MVisualsRenderer {
             renderDamageVignette(drawContext);
             renderArmorHud(drawContext);
             renderPotionHud(drawContext);
+            renderCoordinatesHud(drawContext);
+            renderPerformanceHud(drawContext);
+            renderKeystrokesHud(drawContext);
         });
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickHitParticles);
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickVisualEffects);
@@ -192,6 +195,54 @@ public final class MVisualsRenderer {
     }
 
     private static int FiftyEight() { return 58; }
+
+
+    private static void renderCoordinatesHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || !MVisualsClient.config().coordinatesHud) return;
+        var pos = client.player.getBlockPos();
+        String line = String.format(java.util.Locale.ROOT, "XYZ  %d  /  %d  /  %d", pos.getX(), pos.getY(), pos.getZ());
+        int x = 12, y = 12, w = client.textRenderer.getWidth(line) + 14;
+        context.fill(x, y, x + w, y + 20, 0xB91A1B27);
+        context.fill(x, y, x + 2, y + 20, 0xFF8B5CF6);
+        context.drawText(client.textRenderer, Text.literal(line), x + 8, y + 6, 0xFFE5E7EB, false);
+    }
+
+    private static void renderPerformanceHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || !MVisualsClient.config().performanceHud) return;
+        int ping = -1;
+        if (client.getNetworkHandler() != null) {
+            var entry = client.getNetworkHandler().getPlayerListEntry(client.player.getUuid());
+            if (entry != null) ping = entry.getLatency();
+        }
+        String line = "FPS " + client.getCurrentFps() + "  •  " + (ping < 0 ? "Ping --" : "Ping " + ping + "ms");
+        int x = 12, y = 36, w = client.textRenderer.getWidth(line) + 14;
+        context.fill(x, y, x + w, y + 20, 0xB91A1B27);
+        context.fill(x, y, x + 2, y + 20, 0xFF38BDF8);
+        context.drawText(client.textRenderer, Text.literal(line), x + 8, y + 6, 0xFFE5E7EB, false);
+    }
+
+    private static void renderKeystrokesHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || !MVisualsClient.config().keystrokesHud) return;
+        var options = client.options;
+        int x = 12, y = 64, s = 19, gap = 3;
+        drawKey(context, client, x + s + gap, y, s, "W", options.forwardKey.isPressed());
+        drawKey(context, client, x, y + s + gap, s, "A", options.leftKey.isPressed());
+        drawKey(context, client, x + s + gap, y + s + gap, s, "S", options.backKey.isPressed());
+        drawKey(context, client, x + (s + gap) * 2, y + s + gap, s, "D", options.rightKey.isPressed());
+        drawKey(context, client, x, y + (s + gap) * 2, s * 3 + gap * 2, "SPACE", options.jumpKey.isPressed());
+    }
+
+    private static void drawKey(net.minecraft.client.gui.DrawContext context, MinecraftClient client,
+                                int x, int y, int width, String label, boolean pressed) {
+        int background = pressed ? 0xFF8B5CF6 : 0xB91A1B27;
+        context.fill(x, y, x + width, y + 19, background);
+        int textWidth = client.textRenderer.getWidth(label);
+        context.drawText(client.textRenderer, Text.literal(label), x + (width - textWidth) / 2,
+                y + 6, 0xFFFFFFFF, false);
+    }
 
     private static void renderPlayerLabels(MatrixStack matrices, VertexConsumerProvider consumers) {
         MinecraftClient client = MinecraftClient.getInstance();
