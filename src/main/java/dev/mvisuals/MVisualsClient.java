@@ -2,6 +2,7 @@ package dev.mvisuals;
 
 import dev.mvisuals.config.MVisualsConfig;
 import dev.mvisuals.integration.MVisualsConfigScreen;
+import dev.mvisuals.render.MVisualsRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -19,6 +20,7 @@ public final class MVisualsClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         config = MVisualsConfig.load();
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.mvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.mvisuals.main"));
+        MVisualsRenderer.initialize();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menuKey.wasPressed()) if (client.currentScreen == null) client.setScreen(MVisualsConfigScreen.create(null));
         });
