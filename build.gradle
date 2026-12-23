@@ -28,10 +28,16 @@ if (family == null) {
     throw new GradleException("Unsupported Minecraft version: ${project.minecraft_version}")
 }
 
-sourceSets.main.java.setSrcDirs([
-    "common/src/main/java",
-    "versions/${family}/src/main/java"
-])
+def modernGuiApi = project.minecraft_version in ["1.21.9", "1.21.10"]
+def commonSources = fileTree(dir: "common/src/main/java", exclude: modernGuiApi ? [
+    "dev/mvisuals/MVisualsClient.java",
+    "dev/mvisuals/integration/MVisualsConfigScreen.java",
+    "dev/mvisuals/integration/MVisualsHudEditorScreen.java"
+] : [])
+sourceSets.main.java.source = files(
+    commonSources,
+    fileTree(dir: "versions/${family}/src/main/java")
+)
 sourceSets.main.resources.setSrcDirs(["common/src/main/resources"])
 
 repositories {
