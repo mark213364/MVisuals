@@ -27,4 +27,5 @@ public final class MVisualsClient implements ClientModInitializer {
         LOGGER.info("MVisuals initialized with {} player overrides.", config.playerOverrides.size());
     }
     public static MVisualsConfig config() { return config; }
+    public static String menuKeyName() { return menuKey == null ? "Right Shift" : menuKey.getBoundKeyLocalizedText().getString(); }
 }
