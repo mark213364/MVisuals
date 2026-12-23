@@ -13,6 +13,7 @@ import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.EntityHitResult;
@@ -29,6 +30,8 @@ public final class MVisualsRenderer {
     private static final Map<UUID, Vec3d> LAST_TRAIL_POSITIONS = new HashMap<>();
     private static double savedGamma = -1.0;
     private static int trailTick;
+    private static LivingEntity espTarget;
+    private static boolean espTargetWasGlowing;
     private MVisualsRenderer() {}
 
     public static void initialize() {
@@ -36,6 +39,8 @@ public final class MVisualsRenderer {
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             renderTargetHud(drawContext);
             renderDamageVignette(drawContext);
+            renderArmorHud(drawContext);
+            renderPotionHud(drawContext);
         });
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickHitParticles);
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickVisualEffects);
@@ -49,6 +54,7 @@ public final class MVisualsRenderer {
             return;
         }
         MVisualsConfig config = MVisualsClient.config();
+        updateTargetEsp(client, config);
         if (config.fullbright) {
             if (savedGamma < 0.0) savedGamma = client.options.getGamma().getValue();
             client.options.getGamma().setValue(1.0);
@@ -70,6 +76,49 @@ public final class MVisualsRenderer {
         LAST_TRAIL_POSITIONS.keySet().removeIf(id -> client.world.getPlayers().stream().noneMatch(player -> player.getUuid().equals(id)));
     }
 
+    private static void updateTargetEsp(MinecraftClient client, MVisualsConfig config) {
+        if (espTarget != null && espTarget.isGlowing()) espTarget.setGlowing(espTargetWasGlowing);
+        espTarget = null;
+        if (!config.targetEsp || !(client.crosshairTarget instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target) || target == client.player || !target.isAlive()) return;
+        espTarget = target;
+        espTargetWasGlowing = target.isGlowing();
+        target.setGlowing(true);
+    }
+
+    private static void renderArmorHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || !MVisualsClient.config().armorHud) return;
+        int center = client.getWindow().getScaledWidth() / 2;
+        int y = client.getWindow().getScaledHeight() - 58;
+        int slot = 0;
+        for (net.minecraft.item.ItemStack stack : client.player.getArmorItems()) {
+            int x = center - 42 + slot * 22;
+            context.fill(x - 2, y - 2, x + 20, y + 20, 0xA91A1B27);
+            if (!stack.isEmpty()) context.drawItem(stack, x, y);
+            slot++;
+        }
+    }
+
+    private static void renderPotionHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || !MVisualsClient.config().potionHud) return;
+        int x = client.getWindow().getScaledWidth() - 132;
+        int y = 12;
+        int shown = 0;
+        for (StatusEffectInstance effect : client.player.getStatusEffects()) {
+            if (shown >= 6) break;
+            String name = effect.getEffectType().value().getName().getString();
+            int seconds = Math.max(0, effect.getDuration() / 20);
+            String duration = String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+            context.fill(x - 5, y - 3, x + 125, y + 15, 0xA91A1B27);
+            context.drawText(client.textRenderer, Text.literal(name), x, y, 0xFFE5E7EB, false);
+            int durationWidth = client.textRenderer.getWidth(duration);
+            context.drawText(client.textRenderer, Text.literal(duration), x + 120 - durationWidth, y, 0xFFC4B5FD, false);
+            y += 21;
+            shown++;
+        }
+    }
     private static void restoreGamma(MinecraftClient client) {
         if (savedGamma >= 0.0 && client.options != null) {
             client.options.getGamma().setValue(savedGamma);
