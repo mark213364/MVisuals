@@ -511,6 +511,22 @@ public final class MVisualsRenderer {
         int color = 0xFFFFFFFF;
         try { color = 0xFF000000 | Integer.parseInt(config.crosshairColor.replace("#", ""), 16); }
         catch (RuntimeException ignored) { }
+        if ("DOT".equals(config.crosshairStyle)) {
+            int half = Math.max(1, thickness);
+            if (config.crosshairOutline) context.fill(centerX-half-1, centerY-half-1, centerX+half+2, centerY+half+2, 0xE6000000);
+            context.fill(centerX-half, centerY-half, centerX+half+1, centerY+half+1, color);
+            return;
+        }
+        if ("CIRCLE".equals(config.crosshairStyle)) {
+            int radius = Math.max(3, size / 2);
+            int[][] points = {{0,-radius},{-radius,0},{radius,0},{0,radius}};
+            for (int[] point : points) {
+                int x = centerX + point[0], y = centerY + point[1];
+                if (config.crosshairOutline) context.fill(x-2, y-2, x+3, y+3, 0xE6000000);
+                context.fill(x-1, y-1, x+2, y+2, color);
+            }
+            return;
+        }
         int[][] arms = {
                 {centerX-gap-size, centerY-thickness/2, centerX-gap, centerY+(thickness+1)/2},
                 {centerX+gap, centerY-thickness/2, centerX+gap+size, centerY+(thickness+1)/2},
@@ -522,7 +538,6 @@ public final class MVisualsRenderer {
             context.fill(arm[0], arm[1], arm[2], arm[3], color);
         }
     }
-
     private static void renderPlayerLabels(MatrixStack matrices, VertexConsumerProvider consumers) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null || client.player == null || client.textRenderer == null) return;
