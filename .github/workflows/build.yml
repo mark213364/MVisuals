@@ -121,8 +121,24 @@ jobs:
           if-no-files-found: error
 
   build_26x:
-    name: Minecraft 26.4.1
+    name: Minecraft ${{ matrix.minecraft }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: "26.1.2"
+            loader: "0.19.5"
+            fabric: "0.155.5+26.1.2"
+          - minecraft: "26.2"
+            loader: "0.20.1"
+            fabric: "0.161.2+26.2"
+          - minecraft: "26.3"
+            loader: "0.20.1"
+            fabric: "0.170.0+26.3"
+          - minecraft: "26.4.1"
+            loader: "0.20.1"
+            fabric: "0.170.1+26.4.1"
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -136,11 +152,15 @@ jobs:
         with:
           gradle-version: "9.9.4"
       - name: Build 26.x port
-        run: gradle -p versions/26.x build --refresh-dependencies
+        run: >-
+          gradle -p versions/26.x build --refresh-dependencies
+          -Pminecraft_version=${{ matrix.minecraft }}
+          -Ploader_version=${{ matrix.loader }}
+          -Pfabric_api_version=${{ matrix.fabric }}
       - name: Upload 26.x development JAR
         uses: actions/upload-artifact@v4
         with:
-          name: mvisuals-fabric-26.4.1-dev
+          name: mvisuals-fabric-${{ matrix.minecraft }}-dev
           path: versions/26.x/build/libs/*.jar
           if-no-files-found: error
 
