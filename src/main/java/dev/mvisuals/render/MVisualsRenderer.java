@@ -28,6 +28,14 @@ import java.util.UUID;
 public final class MVisualsRenderer {
     private static final Map<UUID, Float> LAST_HEALTH = new HashMap<>();
     private static final Map<UUID, Vec3d> LAST_TRAIL_POSITIONS = new HashMap<>();
+    private static final Map<UUID, DamagePopup> DAMAGE_POPUPS = new HashMap<>();
+    private static final Map<UUID, Float> DAMAGE_HEALTH = new HashMap<>();
+    private static final class DamagePopup {
+        final Vec3d position;
+        final float amount;
+        int ticks = 30;
+        DamagePopup(Vec3d position, float amount) { this.position = position; this.amount = amount; }
+    }
     private static double savedGamma = -1.0;
     private static int trailTick;
     private static LivingEntity espTarget;
@@ -35,8 +43,15 @@ public final class MVisualsRenderer {
     private MVisualsRenderer() {}
 
     public static void initialize() {
-        WorldRenderEvents.AFTER_ENTITIES.register(context -> renderPlayerLabels(context.matrixStack(), context.consumers()));
+        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+            renderPlayerLabels(context.matrixStack(), context.consumers());
+            renderDamageNumbers(context.matrixStack(), context.consumers());
+        });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
+            MVisualsConfig config = MVisualsClient.config();
+            drawContext.getMatrices().push();
+            float hudScale = config.compactHud ? 0.85f : 1.0f;
+            drawContext.getMatrices().scale(hudScale, hudScale, 1.0f);
             renderTargetHud(drawContext);
             renderDamageVignette(drawContext);
             renderArmorHud(drawContext);
@@ -49,8 +64,11 @@ public final class MVisualsRenderer {
             renderCompassHud(drawContext);
             renderHungerHud(drawContext);
             renderClockHud(drawContext);
+            renderNearbyPlayersHud(drawContext);
+            drawContext.getMatrices().pop();
         });
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickHitParticles);
+        ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickDamageNumbers);
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickVisualEffects);
     }
 
@@ -330,6 +348,80 @@ public final class MVisualsRenderer {
         context.fill(x, y, x + width, y + 20, 0xB91A1B27);
         context.fill(x, y, x + 2, y + 20, 0xFFF59E0B);
         context.drawText(client.textRenderer, Text.literal(label), x + 8, y + 6, 0xFFE5E7EB, false);
+    }
+
+
+    private static void tickDamageNumbers(MinecraftClient client) {
+        MVisualsConfig config = MVisualsClient.config();
+        if (client.world == null || !config.damageNumbers) {
+            DAMAGE_HEALTH.clear();
+            DAMAGE_POPUPS.clear();
+            return;
+        }
+        for (PlayerEntity player : client.world.getPlayers()) {
+            if (player == client.player || !player.isAlive()) continue;
+            UUID id = player.getUuid();
+            float health = player.getHealth();
+            Float previous = DAMAGE_HEALTH.put(id, health);
+            if (previous != null && health < previous - 0.05f) {
+                float damage = previous - health;
+                DAMAGE_POPUPS.put(id, new DamagePopup(
+                        player.getPos().add(0.0, player.getHeight() + 0.35, 0.0), damage));
+            }
+        }
+        DAMAGE_POPUPS.values().removeIf(popup -> --popup.ticks <= 0);
+        DAMAGE_HEALTH.keySet().removeIf(id -> client.world.getPlayers().stream()
+                .noneMatch(player -> player.getUuid().equals(id)));
+    }
+
+    private static void renderDamageNumbers(MatrixStack matrices, VertexConsumerProvider consumers) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world == null || client.player == null || !MVisualsClient.config().damageNumbers) return;
+        Vec3d camera = client.gameRenderer.getCamera().getPos();
+        EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+        for (Map.Entry<UUID, DamagePopup> entry : DAMAGE_POPUPS.entrySet()) {
+            DamagePopup popup = entry.getValue();
+            if (popup.ticks <= 0) continue;
+            PlayerEntity player = client.world.getPlayers().stream()
+                    .filter(candidate -> candidate.getUuid().equals(entry.getKey())).findFirst().orElse(null);
+            if (player == null || client.player.squaredDistanceTo(player) > 48.0 * 48.0) continue;
+            float rise = (30 - popup.ticks) * 0.018f;
+            Text label = Text.literal(String.format(java.util.Locale.ROOT, "-%.1f", popup.amount));
+            float textWidth = -client.textRenderer.getWidth(label) / 2.0f;
+            int alpha = Math.min(255, popup.ticks * 9);
+            int color = (alpha << 24) | 0x00FF626E;
+            matrices.push();
+            matrices.translate(popup.position.x - camera.x, popup.position.y + rise - camera.y,
+                    popup.position.z - camera.z);
+            matrices.multiply(dispatcher.getRotation());
+            matrices.scale(-0.025f, -0.025f, 0.025f);
+            client.textRenderer.draw(label, textWidth, 0, color, true, matrices.peek().getPositionMatrix(),
+                    consumers, TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            matrices.pop();
+        }
+    }
+
+    private static void renderNearbyPlayersHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null || !MVisualsClient.config().nearbyPlayersHud) return;
+        java.util.List<PlayerEntity> nearby = client.world.getPlayers().stream()
+                .filter(player -> player != client.player && player.isAlive())
+                .sorted(java.util.Comparator.comparingDouble(player -> client.player.squaredDistanceTo(player)))
+                .limit(5).toList();
+        if (nearby.isEmpty()) return;
+        int x = client.getWindow().getScaledWidth() - 126;
+        int y = client.getWindow().getScaledHeight() - 48 - nearby.size() * 18;
+        context.fill(x, y, x + 114, y + 22 + nearby.size() * 18, 0xC91A1B27);
+        context.drawText(client.textRenderer, Text.literal("NEARBY PLAYERS"), x + 7, y + 6, 0xFFC4B5FD, true);
+        int row = 0;
+        for (PlayerEntity player : nearby) {
+            String name = player.getGameProfile().getName();
+            if (name.length() > 12) name = name.substring(0, 12);
+            String line = name + "  " + String.format(java.util.Locale.ROOT, "%.0fm",
+                    client.player.distanceTo(player));
+            context.drawText(client.textRenderer, Text.literal(line), x + 7, y + 23 + row * 18, 0xFFE5E7EB, false);
+            row++;
+        }
     }
 
     private static void renderPlayerLabels(MatrixStack matrices, VertexConsumerProvider consumers) {
