@@ -114,7 +114,7 @@ public final class NickGlowController {
             }
         }
 
-        TeamColor color = nearestTeamColor(parseRgb(hexColor));
+        ChatFormatting color = nearestTeamColor(parseRgb(hexColor));
         applied.visualTeam.setColor(color);
         if (scoreboard.getPlayersTeam(scoreboardName) != applied.visualTeam) {
             scoreboard.removePlayerFromTeam(scoreboardName);
@@ -135,9 +135,26 @@ public final class NickGlowController {
         ChatFormatting best = ChatFormatting.RED;
         long bestDistance = Long.MAX_VALUE;
         for (ChatFormatting candidate : ChatFormatting.values()) {
-            Integer candidateRgb = candidate.getColor();
-            if (candidateRgb == null) continue;
-            int other = candidateRgb;
+            int other = switch (candidate.name()) {
+                case "BLACK" -> 0x000000;
+                case "DARK_BLUE" -> 0x0000AA;
+                case "DARK_GREEN" -> 0x00AA00;
+                case "DARK_AQUA" -> 0x00AAAA;
+                case "DARK_RED" -> 0xAA0000;
+                case "DARK_PURPLE" -> 0xAA00AA;
+                case "GOLD" -> 0xFFAA00;
+                case "GRAY" -> 0xAAAAAA;
+                case "DARK_GRAY" -> 0x555555;
+                case "BLUE" -> 0x5555FF;
+                case "GREEN" -> 0x55FF55;
+                case "AQUA" -> 0x55FFFF;
+                case "RED" -> 0xFF5555;
+                case "LIGHT_PURPLE" -> 0xFF55FF;
+                case "YELLOW" -> 0xFFFF55;
+                case "WHITE" -> 0xFFFFFF;
+                default -> -1;
+            };
+            if (other < 0) continue;
             int dr = ((rgb >> 16) & 255) - ((other >> 16) & 255);
             int dg = ((rgb >> 8) & 255) - ((other >> 8) & 255);
             int db = (rgb & 255) - (other & 255);
