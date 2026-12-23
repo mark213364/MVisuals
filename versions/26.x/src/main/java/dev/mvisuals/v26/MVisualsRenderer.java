@@ -10,6 +10,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Collection;
 import java.util.Locale;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * Reflection-backed client renderer for the 26.x GUI extraction API.
@@ -22,6 +25,17 @@ public final class MVisualsRenderer {
     private static boolean previousEspGlow;
     private static Object gammaOption;
     private static Object previousGamma;
+    private static final Map<UUID, Float> LAST_HEALTH = new HashMap<>();
+    private static final Map<UUID, double[]> LAST_POSITIONS = new HashMap<>();
+    private static final Map<UUID, DamagePopup> DAMAGE_POPUPS = new HashMap<>();
+    private static int trailTick;
+
+    private static final class DamagePopup {
+        final String name;
+        final float amount;
+        int ticks = 35;
+        DamagePopup(String name, float amount) { this.name = name; this.amount = amount; }
+    }
 
     private MVisualsRenderer() {}
 
@@ -72,6 +86,7 @@ public final class MVisualsRenderer {
         }
         updateTargetEsp(client, config);
         updateFullbright(client, config);
+        tickPlayerEffects(client, config);
     }
 
     private static void updateTargetEsp(Minecraft client, MVisualsConfig config) {
@@ -186,6 +201,88 @@ public final class MVisualsRenderer {
         if (c.customCrosshair) renderCrosshair(graphics, width, height, c);
         if (c.totemHud) renderTotem(graphics, font, client, width, height);
         if (c.potionHud) renderEffects(graphics, font, client, width);
+        if (c.damageNumbers) renderDamagePopups(graphics, font, width);
+    }
+
+    private static void tickPlayerEffects(Minecraft client, MVisualsConfig config) {
+        Object rawPlayers = invoke(client.level, "players");
+        if (!(rawPlayers instanceof Collection<?> players)) return;
+        trailTick++;
+        if (!config.hitParticles) LAST_HEALTH.clear();
+        if (!config.playerTrails) LAST_POSITIONS.clear();
+
+        for (Object player : players) {
+            if (player == client.player || !Boolean.TRUE.equals(invoke(player, "isAlive"))) continue;
+            UUID id = (UUID) invoke(player, "getUUID");
+            if (id == null) continue;
+            float health = (float) numberDouble(invoke(player, "getHealth"), 0.0);
+            Float previousHealth = LAST_HEALTH.put(id, health);
+            if (config.hitParticles && previousHealth != null && health < previousHealth - 0.01f) {
+                float damage = previousHealth - health;
+                DAMAGE_POPUPS.put(id, new DamagePopup(componentText(invoke(player, "getName")), damage));
+                int count = config.hitColor ? 10 : 6;
+                String particle = config.hitParticleStyle == null ? "DAMAGE_INDICATOR" : config.hitParticleStyle;
+                if (!config.hitColor && "DAMAGE_INDICATOR".equals(particle)) particle = "CRIT";
+                if (!java.util.List.of("CRIT", "END_ROD", "SOUL_FIRE", "HEART").contains(particle)) particle = "DAMAGE_INDICATOR";
+                String particleField = switch (particle) {
+                    case "CRIT" -> "CRIT";
+                    case "END_ROD" -> "END_ROD";
+                    case "SOUL_FIRE" -> "SOUL_FIRE_FLAME";
+                    case "HEART" -> "HEART";
+                    default -> "DAMAGE_INDICATOR";
+                };
+                for (int i = 0; i < count; i++) {
+                    double ox = (Math.random() - 0.5) * numberDouble(invoke(player, "getBbWidth"), 0.6);
+                    double oy = Math.random() * numberDouble(invoke(player, "getBbHeight"), 1.8);
+                    double oz = (Math.random() - 0.5) * numberDouble(invoke(player, "getBbWidth"), 0.6);
+                    spawnParticle(client.level, particleField,
+                            numberDouble(invoke(player, "getX"), 0) + ox,
+                            numberDouble(invoke(player, "getY"), 0) + oy,
+                            numberDouble(invoke(player, "getZ"), 0) + oz,
+                            ox * 0.15, 0.04 + Math.random() * 0.08, oz * 0.15);
+                }
+            }
+
+            double px = numberDouble(invoke(player, "getX"), 0);
+            double py = numberDouble(invoke(player, "getY"), 0) + 0.12;
+            double pz = numberDouble(invoke(player, "getZ"), 0);
+            double[] previous = LAST_POSITIONS.put(id, new double[]{px, py, pz});
+            if (config.playerTrails && previous != null && trailTick % 2 == 0) {
+                double dx = px - previous[0], dy = py - previous[1], dz = pz - previous[2];
+                if (dx * dx + dy * dy + dz * dz > 0.0025) {
+                    spawnParticle(client.level, "END_ROD",
+                            previous[0] * 0.65 + px * 0.35,
+                            previous[1] * 0.65 + py * 0.35,
+                            previous[2] * 0.65 + pz * 0.35,
+                            0, 0.015, 0);
+                }
+            }
+        }
+
+        LAST_HEALTH.keySet().removeIf(id -> players.stream().noneMatch(p -> id.equals(invoke(p, "getUUID"))));
+        LAST_POSITIONS.keySet().removeIf(id -> players.stream().noneMatch(p -> id.equals(invoke(p, "getUUID"))));
+        DAMAGE_POPUPS.values().removeIf(popup -> --popup.ticks <= 0);
+    }
+
+    private static void spawnParticle(Object level, String fieldName, double x, double y, double z,
+                                       double vx, double vy, double vz) {
+        try {
+            Class<?> types = Class.forName("net.minecraft.core.particles.ParticleTypes");
+            Object particle = types.getField(fieldName).get(null);
+            invoke(level, "addParticle", particle, x, y, z, vx, vy, vz);
+        } catch (ReflectiveOperationException ignored) { }
+    }
+
+    private static void renderDamagePopups(Object graphics, Object font, int width) {
+        int row = 0;
+        for (DamagePopup popup : DAMAGE_POPUPS.values()) {
+            int alpha = Math.min(255, popup.ticks * 7);
+            int color = (alpha << 24) | 0x00FF6677;
+            String text = "-" + String.format(Locale.ROOT, "%.1f", popup.amount) + "  " + popup.name;
+            drawText(graphics, font, text, width / 2 - text.length() * 3, 62 + row * 16, color);
+            row++;
+            if (row >= 5) break;
+        }
     }
 
     private static void renderNearby(Object graphics, Object font, Minecraft client, int width) {
