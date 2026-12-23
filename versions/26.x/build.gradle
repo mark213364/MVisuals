@@ -11,7 +11,7 @@ sourceSets.main.resources.setSrcDirs(['src/main/resources'])
 repositories {
     mavenCentral()
     maven { url = 'https://maven.fabricmc.net/' }
-    maven { url = 'https://maven.terraformersmc.com/releases/' }
+    maven { url = 'https://maven.terraformersmc.com/' }
 }
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
