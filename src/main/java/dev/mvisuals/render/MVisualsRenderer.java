@@ -44,6 +44,9 @@ public final class MVisualsRenderer {
             renderCoordinatesHud(drawContext);
             renderPerformanceHud(drawContext);
             renderKeystrokesHud(drawContext);
+            renderTotemHud(drawContext);
+            renderDurabilityHud(drawContext);
+            renderCompassHud(drawContext);
         });
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickHitParticles);
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickVisualEffects);
@@ -242,6 +245,56 @@ public final class MVisualsRenderer {
         int textWidth = client.textRenderer.getWidth(label);
         context.drawText(client.textRenderer, Text.literal(label), x + (width - textWidth) / 2,
                 y + 6, 0xFFFFFFFF, false);
+    }
+
+
+    private static void renderTotemHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || !MVisualsClient.config().totemHud) return;
+        int count = client.player.getInventory().count(net.minecraft.item.Items.TOTEM_OF_UNDYING);
+        if (client.player.getOffHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)) count++;
+        String label = "TOTEM  " + count;
+        int width = client.textRenderer.getWidth(label) + 18;
+        int x = client.getWindow().getScaledWidth() - width - 12;
+        int y = client.getWindow().getScaledHeight() - 34;
+        context.fill(x, y, x + width, y + 22, 0xC91A1B27);
+        context.fill(x, y, x + 2, y + 22, 0xFFF59E0B);
+        context.drawItem(new net.minecraft.item.ItemStack(net.minecraft.item.Items.TOTEM_OF_UNDYING), x + 6, y + 3);
+        context.drawText(client.textRenderer, Text.literal(label), x + 28, y + 7, 0xFFE5E7EB, false);
+    }
+
+    private static void renderDurabilityHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || !MVisualsClient.config().durabilityHud) return;
+        int x = 12, y = client.getWindow().getScaledHeight() - 48;
+        int shown = 0;
+        for (net.minecraft.item.ItemStack stack : client.player.getArmorItems()) {
+            if (stack.isEmpty() || !stack.isDamageable()) continue;
+            int max = stack.getMaxDamage();
+            int remaining = Math.max(0, max - stack.getDamage());
+            int percent = max <= 0 ? 100 : Math.round(remaining * 100.0f / max);
+            int color = percent > 60 ? 0xFF55D68B : percent > 25 ? 0xFFF59E0B : 0xFFFF626E;
+            int rowY = y - shown * 19;
+            context.fill(x, rowY, x + 112, rowY + 16, 0xB91A1B27);
+            context.drawItem(stack, x + 3, rowY - 1);
+            context.drawText(client.textRenderer, Text.literal(percent + "%"), x + 25, rowY + 4, color, false);
+            context.fill(x + 54, rowY + 6, x + 105, rowY + 11, 0xFF414354);
+            context.fill(x + 54, rowY + 6, x + 54 + Math.round(51 * percent / 100.0f), rowY + 11, color);
+            shown++;
+        }
+    }
+
+    private static void renderCompassHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || !MVisualsClient.config().compassHud) return;
+        String direction = client.player.getHorizontalFacing().getName().toUpperCase(java.util.Locale.ROOT);
+        String label = "FACING  " + direction + "  •  " + Math.round(client.player.getYaw()) + "°";
+        int width = client.textRenderer.getWidth(label) + 16;
+        int x = (client.getWindow().getScaledWidth() - width) / 2;
+        int y = client.getWindow().getScaledHeight() - 30;
+        context.fill(x, y, x + width, y + 20, 0xB91A1B27);
+        context.fill(x, y, x + 2, y + 20, 0xFF8B5CF6);
+        context.drawText(client.textRenderer, Text.literal(label), x + 8, y + 6, 0xFFE5E7EB, false);
     }
 
     private static void renderPlayerLabels(MatrixStack matrices, VertexConsumerProvider consumers) {
