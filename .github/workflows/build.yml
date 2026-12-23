@@ -26,6 +26,12 @@ jobs:
             fabric: "0.110.5+1.21.4"
             modmenu: "13.0.0"
             cloth: "17.0.144"
+          - minecraft: "1.21.5"
+            yarn: "1.21.5+build.1"
+            loader: "0.16.10"
+            fabric: "0.128.2+1.21.5"
+            modmenu: "14.0.2"
+            cloth: "18.0.145"
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -37,7 +43,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.11"
+          gradle-version: "8.12.1"
       - name: Build mod
         run: >-
           gradle build
