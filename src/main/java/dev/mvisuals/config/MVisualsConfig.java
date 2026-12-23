@@ -29,6 +29,9 @@ public final class MVisualsConfig {
     public boolean damageVignette = true;
     public boolean armorHud = true;
     public boolean potionHud = true;
+    public boolean coordinatesHud = true;
+    public boolean performanceHud = true;
+    public boolean keystrokesHud = true;
     public String accentColor = "#8B5CF6";
     public double renderDistance = 64.0;
     public Map<String, PlayerGlowOverride> playerOverrides = new LinkedHashMap<>();
