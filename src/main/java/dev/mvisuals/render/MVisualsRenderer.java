@@ -2,6 +2,7 @@ package dev.mvisuals.render;
 
 import dev.mvisuals.MVisualsClient;
 import dev.mvisuals.config.MVisualsConfig;
+import dev.mvisuals.render.HudMatrices;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -60,10 +61,10 @@ public final class MVisualsRenderer {
         });
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MVisualsConfig config = MVisualsClient.config();
-            drawContext.getMatrices().push();
+            HudMatrices.push(drawContext);
             float animationScale = config.hudAnimations ? 0.94f + 0.06f * hudAnimationProgress : 1.0f;
             float hudScale = (float) Math.max(0.5, Math.min(1.5, config.hudScale)) * (config.compactHud ? 0.85f : 1.0f) * animationScale;
-            drawContext.getMatrices().scale(hudScale, hudScale, 1.0f);
+            HudMatrices.scale(drawContext, hudScale, hudScale);
             renderTargetHud(drawContext);
             renderDamageVignette(drawContext);
             renderArmorHud(drawContext);
@@ -78,7 +79,7 @@ public final class MVisualsRenderer {
             renderClockHud(drawContext);
             renderScaledWidget(drawContext, "nearby", clientWidthMinus126(), clientHeightMinus138(), () -> renderNearbyPlayersHud(drawContext));
             renderTotemPopNotifications(drawContext);
-            drawContext.getMatrices().pop();
+            HudMatrices.pop(drawContext);
             renderCustomCrosshair(drawContext);
         });
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickHitParticles);
@@ -258,12 +259,12 @@ public final class MVisualsRenderer {
         if (Math.abs(scale - 1.0) < 0.001) { renderer.run(); return; }
         int x = hudPositionX(id, fallbackX);
         int y = hudPositionY(id, fallbackY);
-        context.getMatrices().push();
-        context.getMatrices().translate(x, y, 0);
-        context.getMatrices().scale((float) scale, (float) scale, 1.0f);
-        context.getMatrices().translate(-x, -y, 0);
+        HudMatrices.push(context);
+        HudMatrices.translate(context, x, y);
+        HudMatrices.scale(context, (float) scale, (float) scale);
+        HudMatrices.translate(context, -x, -y);
         renderer.run();
-        context.getMatrices().pop();
+        HudMatrices.pop(context);
     }
 
     private static int hudPositionX(String id, int fallback) {
