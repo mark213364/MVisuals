@@ -8,12 +8,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
-import net.minecraft.world.scores.TeamColor;
+import net.minecraft.ChatFormatting;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -116,7 +115,7 @@ public final class NickGlowController {
         }
 
         TeamColor color = nearestTeamColor(parseRgb(hexColor));
-        applied.visualTeam.setColor(Optional.of(color));
+        applied.visualTeam.setColor(color);
         if (scoreboard.getPlayersTeam(scoreboardName) != applied.visualTeam) {
             scoreboard.removePlayerFromTeam(scoreboardName);
             scoreboard.addPlayerToTeam(scoreboardName, applied.visualTeam);
@@ -132,11 +131,13 @@ public final class NickGlowController {
         }
     }
 
-    private static TeamColor nearestTeamColor(int rgb) {
-        TeamColor best = TeamColor.RED;
+    private static ChatFormatting nearestTeamColor(int rgb) {
+        ChatFormatting best = ChatFormatting.RED;
         long bestDistance = Long.MAX_VALUE;
-        for (TeamColor candidate : TeamColor.values()) {
-            int other = candidate.rgb();
+        for (ChatFormatting candidate : ChatFormatting.values()) {
+            Integer candidateRgb = candidate.getColor();
+            if (candidateRgb == null) continue;
+            int other = candidateRgb;
             int dr = ((rgb >> 16) & 255) - ((other >> 16) & 255);
             int dg = ((rgb >> 8) & 255) - ((other >> 8) & 255);
             int db = (rgb & 255) - (other & 255);
