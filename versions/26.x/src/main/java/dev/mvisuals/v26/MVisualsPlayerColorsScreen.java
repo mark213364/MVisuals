@@ -7,9 +7,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /** Per-player Nick Glow color overrides for players currently in the client world. */
 public final class MVisualsPlayerColorsScreen extends Screen {
     private static final String[] COLORS = {
@@ -51,10 +48,6 @@ public final class MVisualsPlayerColorsScreen extends Screen {
                 row++;
                 if (row >= 10) break;
             }
-        }
-        if (row == 0) {
-            this.addRenderableWidget(Button.builder(Component.literal("No other players in this world"),
-                    button -> {}).bounds(this.width / 2 - 115, 48, 230, 20).build());
         }
         this.addRenderableWidget(Button.builder(Component.literal("Back"), button -> this.onClose())
                 .bounds(this.width / 2 - 70, this.height - 32, 140, 20).build());
