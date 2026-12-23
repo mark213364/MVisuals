@@ -404,7 +404,7 @@ public final class MVisualsRenderer {
     private static void renderNearbyPlayersHud(net.minecraft.client.gui.DrawContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null || !MVisualsClient.config().nearbyPlayersHud) return;
-        java.util.List<PlayerEntity> nearby = client.world.getPlayers().stream()
+        var nearby = client.world.getPlayers().stream()
                 .filter(player -> player != client.player && player.isAlive())
                 .sorted(java.util.Comparator.comparingDouble(player -> client.player.squaredDistanceTo(player)))
                 .limit(5).toList();
