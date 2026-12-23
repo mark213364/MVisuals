@@ -96,10 +96,13 @@ public final class MVisualsRenderer {
         for (PlayerEntity player : client.world.getPlayers()) {
             if (player == client.player || player.isRemoved() || !player.isAlive()) continue;
             if (client.player.squaredDistanceTo(player) > config.renderDistance * config.renderDistance) continue;
+            var override = config.getOverride(player.getGameProfile().getName());
             String hex = config.colorFor(player.getGameProfile().getName());
             int rgb;
             try { rgb = Integer.parseInt(hex.substring(1), 16); } catch (RuntimeException ignored) { rgb = 0xFF3B30; }
             int color = 0xFF000000 | rgb;
+            boolean drawGlow = override != null && override.enabled ? override.useGlow : config.defaultGlow;
+            boolean drawOutline = override != null && override.enabled ? override.useOutline : config.defaultOutline;
             Text label = Text.literal(player.getGameProfile().getName());
             float width = -client.textRenderer.getWidth(label) / 2.0f;
             matrices.push();
@@ -107,13 +110,13 @@ public final class MVisualsRenderer {
             matrices.multiply(dispatcher.getRotation());
             matrices.scale(-0.025f, -0.025f, 0.025f);
             var matrix = matrices.peek().getPositionMatrix();
-            if (config.defaultGlow) {
+            if (drawGlow) {
                 int glow = (color & 0x00FFFFFF) | 0x66000000;
                 for (int ox=-2; ox<=2; ox+=2) for (int oy=-2; oy<=2; oy+=2)
                     client.textRenderer.draw(label, width+ox, oy, glow, false, matrix, consumers,
                             TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
             }
-            if (config.defaultOutline) {
+            if (drawOutline) {
                 for (int ox=-1; ox<=1; ox++) for (int oy=-1; oy<=1; oy++) if (ox!=0 || oy!=0)
                     client.textRenderer.draw(label, width+ox, oy, 0xFF101018, false, matrix, consumers,
                             TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
