@@ -134,8 +134,8 @@ public final class MVisualsRenderer {
         int center = client.getWindow().getScaledWidth() / 2;
         int y = client.getWindow().getScaledHeight() - 58;
         int slot = 0;
-        for (net.minecraft.entity.EquipmentSlot slot : new net.minecraft.entity.EquipmentSlot[] { net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST, net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET }) {
-            net.minecraft.item.ItemStack stack = client.player.getEquippedStack(slot);
+        for (net.minecraft.entity.EquipmentSlot equipmentSlot : new net.minecraft.entity.EquipmentSlot[] { net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST, net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET }) {
+            net.minecraft.item.ItemStack stack = client.player.getEquippedStack(equipmentSlot);
             int x = center - 42 + slot * 22;
             context.fill(x - 2, y - 2, x + 20, y + 20, 0xA91A1B27);
             if (!stack.isEmpty()) context.drawItem(stack, x, y);
@@ -344,7 +344,8 @@ public final class MVisualsRenderer {
         if (client.player == null || !MVisualsClient.config().durabilityHud) return;
         int x = 12, y = client.getWindow().getScaledHeight() - 48;
         int shown = 0;
-        for (net.minecraft.item.ItemStack stack : client.player.getArmorItems()) {
+        for (net.minecraft.entity.EquipmentSlot equipmentSlot : new net.minecraft.entity.EquipmentSlot[] { net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST, net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET }) {
+            net.minecraft.item.ItemStack stack = client.player.getEquippedStack(equipmentSlot);
             if (stack.isEmpty() || !stack.isDamageable()) continue;
             int max = stack.getMaxDamage();
             int remaining = Math.max(0, max - stack.getDamage());
