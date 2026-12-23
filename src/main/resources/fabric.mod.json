@@ -9,9 +9,7 @@
   "entrypoints": {
     "client": [
       "dev.mvisuals.MVisualsClient"
-    ]
-  },
-  "entrypoints": {
+    ],
     "modmenu": [
       "dev.mvisuals.integration.MVisualsModMenu"
     ]
