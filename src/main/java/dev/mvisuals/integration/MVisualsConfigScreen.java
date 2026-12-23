@@ -30,6 +30,7 @@ public final class MVisualsConfigScreen extends Screen {
                 add("Hit Color", () -> config.hitColor, v -> config.hitColor = v);
                 add("Target HUD", () -> config.targetHud, v -> config.targetHud = v);
                 add("Target ESP", () -> config.targetEsp, v -> config.targetEsp = v);
+                add("Damage Numbers", () -> config.damageNumbers, v -> config.damageNumbers = v);
             }
             case 1 -> {
                 add("Nick Glow", () -> config.nickGlowEnabled, v -> config.nickGlowEnabled = v);
@@ -50,12 +51,16 @@ public final class MVisualsConfigScreen extends Screen {
                 add("Compass HUD", () -> config.compassHud, v -> config.compassHud = v);
                 add("Hunger HUD", () -> config.hungerHud, v -> config.hungerHud = v);
                 add("Clock HUD", () -> config.clockHud, v -> config.clockHud = v);
+                add("Nearby Players HUD", () -> config.nearbyPlayersHud, v -> config.nearbyPlayersHud = v);
             }
             case 3 -> {
                 add("Default Outline", () -> config.defaultOutline, v -> config.defaultOutline = v);
                 add("Default Glow", () -> config.defaultGlow, v -> config.defaultGlow = v);
             }
-            case 4 -> add("Default Nick Glow", () -> config.nickGlowEnabled, v -> config.nickGlowEnabled = v);
+            case 4 -> {
+                add("Default Nick Glow", () -> config.nickGlowEnabled, v -> config.nickGlowEnabled = v);
+                add("Compact HUD Scale", () -> config.compactHud, v -> config.compactHud = v);
+            }
         }
     }
     private void add(String n, java.util.function.BooleanSupplier g, java.util.function.Consumer<Boolean> s) { toggles.add(new Toggle(n,g,s)); }
