@@ -26,14 +26,72 @@ import java.util.UUID;
 /** Client-side visual modules and HUD renderers. */
 public final class MVisualsRenderer {
     private static final Map<UUID, Float> LAST_HEALTH = new HashMap<>();
+    private static final Map<UUID, Vec3d> LAST_TRAIL_POSITIONS = new HashMap<>();
+    private static double savedGamma = -1.0;
+    private static int trailTick;
     private MVisualsRenderer() {}
 
     public static void initialize() {
         WorldRenderEvents.AFTER_ENTITIES.register(context -> renderPlayerLabels(context.matrixStack(), context.consumers()));
-        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> renderTargetHud(drawContext));
+        HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
+            renderTargetHud(drawContext);
+            renderDamageVignette(drawContext);
+        });
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickHitParticles);
+        ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickVisualEffects);
     }
 
+    /** Applies reversible client-only effects and emits lightweight player trail particles. */
+    private static void tickVisualEffects(MinecraftClient client) {
+        if (client.player == null || client.world == null) {
+            LAST_TRAIL_POSITIONS.clear();
+            restoreGamma(client);
+            return;
+        }
+        MVisualsConfig config = MVisualsClient.config();
+        if (config.fullbright) {
+            if (savedGamma < 0.0) savedGamma = client.options.getGamma().getValue();
+            client.options.getGamma().setValue(1.0);
+        } else { restoreGamma(client); }
+        trailTick++;
+        if (!config.playerTrails) { LAST_TRAIL_POSITIONS.clear(); return; }
+        for (PlayerEntity player : client.world.getPlayers()) {
+            if (player == client.player || !player.isAlive() || player.isRemoved()) continue;
+            UUID id = player.getUuid();
+            Vec3d current = player.getPos().add(0.0, 0.12, 0.0);
+            Vec3d previous = LAST_TRAIL_POSITIONS.put(id, current);
+            if (previous != null && trailTick % 2 == 0 && previous.squaredDistanceTo(current) > 0.0025) {
+                double x = previous.x * 0.65 + current.x * 0.35;
+                double y = previous.y * 0.65 + current.y * 0.35;
+                double z = previous.z * 0.65 + current.z * 0.35;
+                client.world.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0, 0.015, 0.0);
+            }
+        }
+        LAST_TRAIL_POSITIONS.keySet().removeIf(id -> client.world.getPlayers().stream().noneMatch(player -> player.getUuid().equals(id)));
+    }
+
+    private static void restoreGamma(MinecraftClient client) {
+        if (savedGamma >= 0.0 && client.options != null) {
+            client.options.getGamma().setValue(savedGamma);
+            savedGamma = -1.0;
+        }
+    }
+
+    private static void renderDamageVignette(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null || !MVisualsClient.config().damageVignette) return;
+        float strength = Math.min(1.0f, client.player.hurtTime / 10.0f);
+        if (strength <= 0.0f) return;
+        int alpha = Math.min(150, Math.round(115.0f * strength));
+        int color = (alpha << 24) | 0x00F04455;
+        int width = client.getWindow().getScaledWidth();
+        int height = client.getWindow().getScaledHeight();
+        int edge = Math.max(12, Math.min(width, height) / 9);
+        context.fill(0, 0, width, edge, color);
+        context.fill(0, height-edge, width, height, color);
+        context.fill(0, edge, edge, height-edge, color);
+        context.fill(width-edge, edge, width, height-edge, color);
+    }
     private static void tickHitParticles(MinecraftClient client) {
         if (client.world == null || client.player == null) { LAST_HEALTH.clear(); return; }
         MVisualsConfig config = MVisualsClient.config();
