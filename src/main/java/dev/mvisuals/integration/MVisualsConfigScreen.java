@@ -5,6 +5,7 @@ import dev.mvisuals.config.MVisualsConfig;
 import dev.mvisuals.config.PlayerGlowOverride;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ public final class MVisualsConfigScreen extends Screen {
     private final MVisualsConfig config;
     private final List<Toggle> toggles = new ArrayList<>();
     private int panelX, panelY, panelW = 330, panelH = 310, selected = 0, scroll = 0;
+    private TextFieldWidget searchField;
     private static final String[] CATEGORIES = {"Combat", "Render", "HUD", "Players", "Theme", "Advanced", "Crosshair"};
     private record Toggle(String name, java.util.function.BooleanSupplier get, java.util.function.Consumer<Boolean> set) {}
     private MVisualsConfigScreen(Screen parent) { super(Text.literal("MVisuals")); this.parent = parent; this.config = MVisualsClient.config(); }
@@ -71,7 +73,7 @@ public final class MVisualsConfigScreen extends Screen {
             }
         }
     }
-    private void add(String n, java.util.function.BooleanSupplier g, java.util.function.Consumer<Boolean> s) { toggles.add(new Toggle(n,g,s)); }
+    private void add(String n, java.util.function.BooleanSupplier g, java.util.function.Consumer<Boolean> s) { toggles.add(new Toggle(n,g,s)); }\n\n    @Override protected void init() {\n        panelX = (width - panelW) / 2; panelY = (height - panelH) / 2;\n        searchField = new TextFieldWidget(textRenderer, panelX + 104, panelY + 10, 112, 16, Text.literal("Search settings"));\n        searchField.setMaxLength(40);\n        searchField.setPlaceholder(Text.literal("Search..."));\n        addDrawableChild(searchField);\n    }
 
     @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         this.renderBackground(ctx, mouseX, mouseY, delta);
@@ -99,7 +101,7 @@ public final class MVisualsConfigScreen extends Screen {
             ctx.fill(bx,y-1,bx+35,y+15,enabled?0xFF8B5CF6:0xFF454858);
             ctx.fill(enabled?bx+19:bx+3,y+1,enabled?bx+32:bx+16,y+13,0xFFFFFFFF);
         }
-        if (selected == 3) renderPlayerOverrides(ctx);
+        if (selected == 0) {\n            int py = panelY + 224;\n            ctx.drawText(textRenderer, "Particle style: " + config.hitParticleStyle, panelX + 112, py + 6, 0xFFE5E7EB, false);\n            ctx.fill(panelX + 235, py, panelX + 287, py + 22, 0xFF393052);\n            ctx.drawCenteredTextWithShadow(textRenderer, "Cycle", panelX + 261, py + 7, 0xFFFFFFFF);\n        }\n        if (selected == 3) renderPlayerOverrides(ctx);
         if (selected == 6) renderCrosshairControls(ctx);
         if (selected == 5) {
             int scaleY = panelY + 205;
@@ -202,7 +204,7 @@ public final class MVisualsConfigScreen extends Screen {
                 row++;
             }
         }
-        if (selected == 6 && button == 0) {
+        if (selected == 0 && button == 0 && my >= panelY + 224 && my <= panelY + 246 && mx >= panelX + 235 && mx <= panelX + 287) {\n            String[] styles = {"DAMAGE_INDICATOR", "CRIT", "END_ROD", "SOUL_FIRE", "HEART"};\n            int index = 0; for (int i = 0; i < styles.length; i++) if (styles[i].equals(config.hitParticleStyle)) index = i;\n            config.hitParticleStyle = styles[(index + 1) % styles.length]; config.save(); return true;\n        }\n        if (selected == 6 && button == 0) {
             int[] ys = {panelY + 125, panelY + 158, panelY + 191};
             for (int i = 0; i < ys.length; i++) {
                 if (my < ys[i] || my > ys[i] + 22 || mx < panelX + 235 || mx > panelX + 287) continue;
