@@ -176,7 +176,7 @@ public final class MVisualsConfigScreen extends Screen {
             boolean enabled = override != null && override.enabled;
             String color = override == null ? config.defaultPlayerColor : override.color;
             ctx.fill(panelX+105, y-5, panelX+panelW-12, y+19, 0xFF222535);
-            String name = player.getGameProfile().getName();
+            String name = player.getName().getString();
             if (name.length() > 13) name = name.substring(0, 13);
             ctx.drawText(textRenderer, name, panelX+113, y+2, enabled ? 0xFFFFFFFF : 0xFF85899A, false);
             int rgb = 0xFF35D07F;
@@ -207,7 +207,7 @@ public final class MVisualsConfigScreen extends Screen {
                 if (row >= 4) break;
                 int y = panelY + 135 + row * 27;
                 if (my >= y-5 && my <= y+19) {
-                    String name = player.getGameProfile().getName();
+                    String name = player.getName().getString();
                     PlayerGlowOverride override = config.getOverride(name);
                     if (override == null) override = new PlayerGlowOverride(config.defaultPlayerColor);
                     if (button == 0) override.enabled = !override.enabled;
