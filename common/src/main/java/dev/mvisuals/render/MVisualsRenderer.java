@@ -5,12 +5,10 @@ import dev.mvisuals.config.MVisualsConfig;
 import dev.mvisuals.render.HudMatrices;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -34,7 +32,7 @@ public final class MVisualsRenderer {
     private static final class TotemPopup { final String name; int ticks = 60; TotemPopup(String name) { this.name = name; } }
     public static void onTotemPop(PlayerEntity player) {
         if (!MVisualsClient.config().totemPopNotifications || player == null) return;
-        TOTEM_POPUPS.add(new TotemPopup(player.getGameProfile().getName()));
+        TOTEM_POPUPS.add(new TotemPopup(player.getName().getString()));
         while (TOTEM_POPUPS.size() > 4) TOTEM_POPUPS.remove(0);
     }
 
@@ -55,10 +53,7 @@ public final class MVisualsRenderer {
     private MVisualsRenderer() {}
 
     public static void initialize() {
-        WorldRenderEvents.AFTER_ENTITIES.register(context -> {
-            renderPlayerLabels(context.matrixStack(), context.consumers());
-            renderDamageNumbers(context.matrixStack(), context.consumers());
-        });
+        WorldRenderCompat.register();
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MVisualsConfig config = MVisualsClient.config();
             HudMatrices.push(drawContext);
@@ -107,7 +102,7 @@ public final class MVisualsRenderer {
         for (PlayerEntity player : client.world.getPlayers()) {
             if (player == client.player || !player.isAlive() || player.isRemoved()) continue;
             UUID id = player.getUuid();
-            Vec3d current = player.getPos().add(0.0, 0.12, 0.0);
+            Vec3d current = new Vec3d(player.getX(), player.getY() + 0.12, player.getZ());
             Vec3d previous = LAST_TRAIL_POSITIONS.put(id, current);
             if (previous != null && trailTick % 2 == 0 && previous.squaredDistanceTo(current) > 0.0025) {
                 double x = previous.x * 0.65 + current.x * 0.35;
@@ -422,7 +417,7 @@ public final class MVisualsRenderer {
             if (previous != null && health < previous - 0.05f) {
                 float damage = previous - health;
                 DAMAGE_POPUPS.put(id, new DamagePopup(
-                        player.getPos().add(0.0, player.getHeight() + 0.35, 0.0), damage));
+                        new Vec3d(player.getX(), player.getY() + player.getHeight() + 0.35, player.getZ()), damage));
             }
         }
         DAMAGE_POPUPS.values().removeIf(popup -> --popup.ticks <= 0);
@@ -430,11 +425,11 @@ public final class MVisualsRenderer {
                 .noneMatch(player -> player.getUuid().equals(id)));
     }
 
-    private static void renderDamageNumbers(MatrixStack matrices, VertexConsumerProvider consumers) {
+    public static void renderDamageNumbers(MatrixStack matrices, VertexConsumerProvider consumers) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null || client.player == null || !MVisualsClient.config().damageNumbers) return;
-        Vec3d camera = client.gameRenderer.getCamera().getPos();
-        EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+        Vec3d camera = cameraPosition(client.gameRenderer.getCamera());
+        var dispatcher = client.getEntityRenderDispatcher();
         for (Map.Entry<UUID, DamagePopup> entry : DAMAGE_POPUPS.entrySet()) {
             DamagePopup popup = entry.getValue();
             if (popup.ticks <= 0) continue;
@@ -457,6 +452,15 @@ public final class MVisualsRenderer {
         }
     }
 
+
+    private static Vec3d cameraPosition(net.minecraft.client.render.Camera camera) {
+        try {
+            return (Vec3d) camera.getClass().getMethod("getCameraPos").invoke(camera);
+        } catch (ReflectiveOperationException ignored) {
+            try { return (Vec3d) camera.getClass().getMethod("getPos").invoke(camera); }
+            catch (ReflectiveOperationException exception) { return Vec3d.ZERO; }
+        }
+    }
 
     private static void renderTotemPopNotifications(net.minecraft.client.gui.DrawContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
@@ -541,7 +545,7 @@ public final class MVisualsRenderer {
             context.fill(arm[0], arm[1], arm[2], arm[3], color);
         }
     }
-    private static void renderPlayerLabels(MatrixStack matrices, VertexConsumerProvider consumers) {
+    public static void renderPlayerLabels(MatrixStack matrices, VertexConsumerProvider consumers) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null || client.player == null || client.textRenderer == null) return;
         MVisualsConfig config = MVisualsClient.config();
