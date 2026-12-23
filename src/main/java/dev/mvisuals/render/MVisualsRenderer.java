@@ -47,6 +47,8 @@ public final class MVisualsRenderer {
             renderTotemHud(drawContext);
             renderDurabilityHud(drawContext);
             renderCompassHud(drawContext);
+            renderHungerHud(drawContext);
+            renderClockHud(drawContext);
         });
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickHitParticles);
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickVisualEffects);
@@ -182,7 +184,7 @@ public final class MVisualsRenderer {
         if (!(client.crosshairTarget instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity target)
                 || target == client.player || !target.isAlive()) return;
 
-        int x = 12, y = client.getWindow().getScaledHeight() - 82, w = 148, h =  FiftyEight();
+        int x = 12, y = client.getWindow().getScaledHeight() - 104, w = 166, h = 76;
         context.fill(x, y, x + w, y + h, 0xD91A1B27);
         context.fill(x, y, x + 3, y + h, 0xFF8B5CF6);
         String name = target.getName().getString();
@@ -192,7 +194,9 @@ public final class MVisualsRenderer {
         float health = Math.max(0.0f, Math.min(1.0f, target.getHealth() / max));
         context.drawText(client.textRenderer, Text.literal(String.format(java.util.Locale.ROOT, "%.1f / %.1f HP", target.getHealth(), max)),
                 x + 10, y + 23, 0xFFD1D5DB, false);
-        int barX = x + 10, barY = y + 43, barW = w - 20;
+        String details = String.format(java.util.Locale.ROOT, "DIST %.1fm  ARMOR %d", client.player.distanceTo(target), target.getArmor());
+        context.drawText(client.textRenderer, Text.literal(details), x + 10, y + 40, 0xFFB8C0D4, false);
+        int barX = x + 10, barY = y + 57, barW = w - 20;
         context.fill(barX, barY, barX + barW, barY + 6, 0xFF414354);
         context.fill(barX, barY, barX + Math.round(barW * health), barY + 6, health > 0.5f ? 0xFF55D68B : 0xFFFF626E);
     }
@@ -294,6 +298,37 @@ public final class MVisualsRenderer {
         int y = client.getWindow().getScaledHeight() - 30;
         context.fill(x, y, x + width, y + 20, 0xB91A1B27);
         context.fill(x, y, x + 2, y + 20, 0xFF8B5CF6);
+        context.drawText(client.textRenderer, Text.literal(label), x + 8, y + 6, 0xFFE5E7EB, false);
+    }
+
+
+    private static void renderHungerHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || !MVisualsClient.config().hungerHud) return;
+        var hunger = client.player.getHungerManager();
+        int food = hunger.getFoodLevel();
+        float saturation = hunger.getSaturationLevel();
+        String label = String.format(java.util.Locale.ROOT, "FOOD  %d/20   SAT  %.1f", food, saturation);
+        int width = client.textRenderer.getWidth(label) + 16;
+        int x = (client.getWindow().getScaledWidth() - width) / 2 - 88;
+        int y = 12;
+        context.fill(x, y, x + width, y + 20, 0xB91A1B27);
+        context.fill(x, y, x + 2, y + 20, food <= 6 ? 0xFFFF626E : 0xFF55D68B);
+        context.drawText(client.textRenderer, Text.literal(label), x + 8, y + 6, 0xFFE5E7EB, false);
+    }
+
+    private static void renderClockHud(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.world == null || !MVisualsClient.config().clockHud) return;
+        long dayTime = Math.floorMod(client.world.getTimeOfDay(), 24000L);
+        int totalMinutes = (int) ((dayTime * 1440L / 24000L + 360L) % 1440L);
+        String label = String.format(java.util.Locale.ROOT, "TIME  %02d:%02d  •  DAY %d",
+                totalMinutes / 60, totalMinutes % 60, client.world.getTimeOfDay() / 24000L + 1L);
+        int width = client.textRenderer.getWidth(label) + 16;
+        int x = (client.getWindow().getScaledWidth() - width) / 2 + 88;
+        int y = 12;
+        context.fill(x, y, x + width, y + 20, 0xB91A1B27);
+        context.fill(x, y, x + 2, y + 20, 0xFFF59E0B);
         context.drawText(client.textRenderer, Text.literal(label), x + 8, y + 6, 0xFFE5E7EB, false);
     }
 
