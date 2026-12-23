@@ -29,3 +29,27 @@ The distributable JAR is written to `build/libs/`.
 MVisuals stores its configuration in `.minecraft/config/mvisuals.json`. Player overrides are keyed by player name and use RGB hex colors.
 
 > This project is in active development. Features are not considered supported until they compile and are tested on their stated Minecraft/Fabric target.
+
+## Nick Glow commands (current development build)
+
+The local client commands are available in-game:
+
+```text
+/mvisuals color <player> <#RRGGBB>   Set a player's custom color
+/mvisuals enable <player>            Enable Nick Glow for that player
+/mvisuals disable <player>           Disable Nick Glow for that player
+/mvisuals outline <player> <on|off>  Store that player's outline preference
+/mvisuals glow <player> <on|off>     Store that player's glow preference
+/mvisuals default <#RRGGBB>          Set the global default color
+/mvisuals reset <player>             Remove the player's override
+/mvisuals list                       List saved overrides
+```
+
+Example:
+
+```text
+/mvisuals color Friend123 #35D07F
+/mvisuals color OtherPlayer #FF3B30
+```
+
+These commands edit only local config. The outline/glow settings are stored as per-player preferences; the renderer and in-game GUI are still under development.
