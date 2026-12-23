@@ -32,6 +32,9 @@ public final class MVisualsConfig {
     public boolean coordinatesHud = true;
     public boolean performanceHud = true;
     public boolean keystrokesHud = true;
+    public boolean totemHud = true;
+    public boolean durabilityHud = true;
+    public boolean compassHud = true;
     public String accentColor = "#8B5CF6";
     public double renderDistance = 64.0;
     public Map<String, PlayerGlowOverride> playerOverrides = new LinkedHashMap<>();
