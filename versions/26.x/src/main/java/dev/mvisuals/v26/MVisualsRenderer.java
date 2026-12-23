@@ -217,9 +217,10 @@ public final class MVisualsRenderer {
             if (id == null) continue;
             float health = (float) numberDouble(invoke(player, "getHealth"), 0.0);
             Float previousHealth = LAST_HEALTH.put(id, health);
-            if (config.hitParticles && previousHealth != null && health < previousHealth - 0.01f) {
+            if (previousHealth != null && health < previousHealth - 0.01f) {
                 float damage = previousHealth - health;
-                DAMAGE_POPUPS.put(id, new DamagePopup(componentText(invoke(player, "getName")), damage));
+                if (config.damageNumbers) DAMAGE_POPUPS.put(id, new DamagePopup(componentText(invoke(player, "getName")), damage));
+                if (config.hitParticles) {
                 int count = config.hitColor ? 10 : 6;
                 String particle = config.hitParticleStyle == null ? "DAMAGE_INDICATOR" : config.hitParticleStyle;
                 if (!config.hitColor && "DAMAGE_INDICATOR".equals(particle)) particle = "CRIT";
@@ -240,6 +241,7 @@ public final class MVisualsRenderer {
                             numberDouble(invoke(player, "getY"), 0) + oy,
                             numberDouble(invoke(player, "getZ"), 0) + oz,
                             ox * 0.15, 0.04 + Math.random() * 0.08, oz * 0.15);
+                }
                 }
             }
 
