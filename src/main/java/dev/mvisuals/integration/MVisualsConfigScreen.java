@@ -17,7 +17,7 @@ public final class MVisualsConfigScreen extends Screen {
     private final MVisualsConfig config;
     private final List<Toggle> toggles = new ArrayList<>();
     private int panelX, panelY, panelW = 330, panelH = 270, selected = 0, scroll = 0;
-    private static final String[] CATEGORIES = {"Combat", "Render", "HUD", "Players", "Theme"};
+    private static final String[] CATEGORIES = {"Combat", "Render", "HUD", "Players", "Theme", "Advanced"};
     private record Toggle(String name, java.util.function.BooleanSupplier get, java.util.function.Consumer<Boolean> set) {}
     private MVisualsConfigScreen(Screen parent) { super(Text.literal("MVisuals")); this.parent = parent; this.config = MVisualsClient.config(); }
     public static Screen create(Screen parent) { return new MVisualsConfigScreen(parent); }
@@ -61,6 +61,13 @@ public final class MVisualsConfigScreen extends Screen {
                 add("Default Nick Glow", () -> config.nickGlowEnabled, v -> config.nickGlowEnabled = v);
                 add("Compact HUD Scale", () -> config.compactHud, v -> config.compactHud = v);
             }
+            case 5 -> {
+                add("Totem Pop Notifications", () -> config.totemPopNotifications, v -> config.totemPopNotifications = v);
+                add("Custom Crosshair", () -> config.customCrosshair, v -> config.customCrosshair = v);
+                add("Enhanced Nametags", () -> config.improvedNametags, v -> config.improvedNametags = v);
+                add("HUD Position Editor", () -> config.hudPositionEditor, v -> config.hudPositionEditor = v);
+                add("Crosshair Outline", () -> config.crosshairOutline, v -> config.crosshairOutline = v);
+            }
         }
     }
     private void add(String n, java.util.function.BooleanSupplier g, java.util.function.Consumer<Boolean> s) { toggles.add(new Toggle(n,g,s)); }
@@ -92,7 +99,7 @@ public final class MVisualsConfigScreen extends Screen {
             ctx.fill(enabled?bx+19:bx+3,y+1,enabled?bx+32:bx+16,y+13,0xFFFFFFFF);
         }
         if (selected == 3) renderPlayerOverrides(ctx);
-        ctx.drawText(textRenderer,"Right Shift • MVisuals",panelX+12,panelY+panelH-17,0xFF777E91,false);
+        ctx.drawText(textRenderer,"Open menu: " + MVisualsClient.menuKeyName(),panelX+12,panelY+panelH-17,0xFF777E91,false);
         super.render(ctx,mouseX,mouseY,delta);
     }
 
