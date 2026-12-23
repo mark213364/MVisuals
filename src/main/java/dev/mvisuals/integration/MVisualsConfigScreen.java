@@ -16,7 +16,7 @@ public final class MVisualsConfigScreen extends Screen {
     private final Screen parent;
     private final MVisualsConfig config;
     private final List<Toggle> toggles = new ArrayList<>();
-    private int panelX, panelY, panelW = 330, panelH = 270, selected = 0, scroll = 0;
+    private int panelX, panelY, panelW = 330, panelH = 310, selected = 0, scroll = 0;
     private static final String[] CATEGORIES = {"Combat", "Render", "HUD", "Players", "Theme", "Advanced"};
     private record Toggle(String name, java.util.function.BooleanSupplier get, java.util.function.Consumer<Boolean> set) {}
     private MVisualsConfigScreen(Screen parent) { super(Text.literal("MVisuals")); this.parent = parent; this.config = MVisualsClient.config(); }
@@ -99,6 +99,22 @@ public final class MVisualsConfigScreen extends Screen {
             ctx.fill(enabled?bx+19:bx+3,y+1,enabled?bx+32:bx+16,y+13,0xFFFFFFFF);
         }
         if (selected == 3) renderPlayerOverrides(ctx);
+        if (selected == 5) {
+            int scaleY = panelY + 205;
+            ctx.drawText(textRenderer, "HUD Scale  " + String.format(java.util.Locale.ROOT, "%.2fx", config.hudScale), panelX + 108, scaleY + 5, 0xFFE5E7EB, false);
+            ctx.fill(panelX + 245, scaleY, panelX + 266, scaleY + 20, 0xFF393052);
+            ctx.fill(panelX + 270, scaleY, panelX + 291, scaleY + 20, 0xFF393052);
+            ctx.drawCenteredTextWithShadow(textRenderer, "-", panelX + 255, scaleY + 6, 0xFFFFFFFF);
+            ctx.drawCenteredTextWithShadow(textRenderer, "+", panelX + 280, scaleY + 6, 0xFFFFFFFF);
+            int editorY = panelY + 230;
+            ctx.fill(panelX + 105, editorY, panelX + panelW - 12, editorY + 20, 0xFF393052);
+            ctx.drawCenteredTextWithShadow(textRenderer, "Open HUD Position Editor", panelX + 211, editorY + 6, 0xFFFFFFFF);
+            int profileY = panelY + 255;
+            ctx.fill(panelX + 105, profileY, panelX + 196, profileY + 20, 0xFF393052);
+            ctx.fill(panelX + 202, profileY, panelX + panelW - 12, profileY + 20, 0xFF393052);
+            ctx.drawCenteredTextWithShadow(textRenderer, "Save Profile", panelX + 150, profileY + 6, 0xFFFFFFFF);
+            ctx.drawCenteredTextWithShadow(textRenderer, "Load: " + config.activeProfile, panelX + 264, profileY + 6, 0xFFFFFFFF);
+        }
         ctx.drawText(textRenderer,"Open menu: " + MVisualsClient.menuKeyName(),panelX+12,panelY+panelH-17,0xFF777E91,false);
         super.render(ctx,mouseX,mouseY,delta);
     }
@@ -163,6 +179,35 @@ public final class MVisualsConfigScreen extends Screen {
                     return true;
                 }
                 row++;
+            }
+        }
+        if (selected == 5 && (button == 0 || button == 1)) {
+            int scaleY = panelY + 205;
+            if (my >= scaleY && my <= scaleY + 20 && mx >= panelX + 245 && mx <= panelX + 291) {
+                config.hudScale = Math.max(0.5, Math.min(1.5, config.hudScale + (mx < panelX + 268 ? -0.05 : 0.05)));
+                config.save();
+                return true;
+            }
+            int editorY = panelY + 230;
+            if (button == 0 && my >= editorY && my <= editorY + 20 && mx >= panelX + 105 && mx <= panelX + panelW - 12) {
+                client.setScreen(new MVisualsHudEditorScreen(this));
+                return true;
+            }
+            int profileY = panelY + 255;
+            if (my >= profileY && my <= profileY + 20) {
+                if (mx >= panelX + 105 && mx <= panelX + 196 && button == 0) {
+                    config.saveVisualProfile(config.activeProfile);
+                    return true;
+                }
+                if (mx >= panelX + 202 && mx <= panelX + panelW - 12) {
+                    String[] profiles = {"Default", "PvP", "Minimal", "Stream"};
+                    int index = 0;
+                    for (int i = 0; i < profiles.length; i++) if (profiles[i].equals(config.activeProfile)) index = i;
+                    config.activeProfile = profiles[(index + 1) % profiles.length];
+                    if (button == 1) config.loadVisualProfile(config.activeProfile);
+                    config.save();
+                    return true;
+                }
             }
         }
         if(button==0) {
