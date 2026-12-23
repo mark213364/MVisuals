@@ -50,7 +50,7 @@ public final class MVisualsRenderer {
         HudRenderCallback.EVENT.register((drawContext, tickCounter) -> {
             MVisualsConfig config = MVisualsClient.config();
             drawContext.getMatrices().push();
-            float hudScale = config.compactHud ? 0.85f : 1.0f;
+            float hudScale = (float) Math.max(0.5, Math.min(1.5, config.hudScale)) * (config.compactHud ? 0.85f : 1.0f);
             drawContext.getMatrices().scale(hudScale, hudScale, 1.0f);
             renderTargetHud(drawContext);
             renderDamageVignette(drawContext);
@@ -66,6 +66,7 @@ public final class MVisualsRenderer {
             renderClockHud(drawContext);
             renderNearbyPlayersHud(drawContext);
             drawContext.getMatrices().pop();
+            renderCustomCrosshair(drawContext);
         });
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickHitParticles);
         ClientTickEvents.END_CLIENT_TICK.register(MVisualsRenderer::tickDamageNumbers);
@@ -424,6 +425,31 @@ public final class MVisualsRenderer {
         }
     }
 
+
+    private static void renderCustomCrosshair(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        MVisualsConfig config = MVisualsClient.config();
+        if (client.player == null || !config.customCrosshair) return;
+        int centerX = client.getWindow().getScaledWidth() / 2;
+        int centerY = client.getWindow().getScaledHeight() / 2;
+        int size = Math.max(2, Math.min(20, config.crosshairSize));
+        int gap = Math.max(0, Math.min(12, config.crosshairGap));
+        int thickness = Math.max(1, Math.min(5, config.crosshairThickness));
+        int color = 0xFFFFFFFF;
+        try { color = 0xFF000000 | Integer.parseInt(config.crosshairColor.replace("#", ""), 16); }
+        catch (RuntimeException ignored) { }
+        int[][] arms = {
+                {centerX-gap-size, centerY-thickness/2, centerX-gap, centerY+(thickness+1)/2},
+                {centerX+gap, centerY-thickness/2, centerX+gap+size, centerY+(thickness+1)/2},
+                {centerX-thickness/2, centerY-gap-size, centerX+(thickness+1)/2, centerY-gap},
+                {centerX-thickness/2, centerY+gap, centerX+(thickness+1)/2, centerY+gap+size}
+        };
+        for (int[] arm : arms) {
+            if (config.crosshairOutline) context.fill(arm[0]-1, arm[1]-1, arm[2]+1, arm[3]+1, 0xE6000000);
+            context.fill(arm[0], arm[1], arm[2], arm[3], color);
+        }
+    }
+
     private static void renderPlayerLabels(MatrixStack matrices, VertexConsumerProvider consumers) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.world == null || client.player == null || client.textRenderer == null) return;
@@ -442,7 +468,9 @@ public final class MVisualsRenderer {
             boolean drawGlow = override != null && override.enabled ? override.useGlow : config.defaultGlow;
             boolean drawOutline = override != null && override.enabled ? override.useOutline : config.defaultOutline;
             Text label = Text.literal(player.getGameProfile().getName());
+            Text details = Text.literal(String.format(java.util.Locale.ROOT, "%.0f HP  •  %d ARM  •  %.1fm", player.getHealth(), player.getArmor(), client.player.distanceTo(player)));
             float width = -client.textRenderer.getWidth(label) / 2.0f;
+            float detailsWidth = -client.textRenderer.getWidth(details) / 2.0f;
             matrices.push();
             matrices.translate(player.getX() - camera.x, player.getY() + player.getHeight() + 0.45 - camera.y, player.getZ() - camera.z);
             matrices.multiply(dispatcher.getRotation());
@@ -461,6 +489,10 @@ public final class MVisualsRenderer {
             }
             client.textRenderer.draw(label, width, 0, color, false, matrix, consumers,
                     TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            if (config.improvedNametags) {
+                client.textRenderer.draw(details, detailsWidth, 10, 0xFFE5E7EB, false, matrix, consumers,
+                        TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+            }
             matrices.pop();
         }
     }
