@@ -6,6 +6,7 @@
   "description": "Client-side visual customization with per-player Nick Glow colors.",
   "authors": ["MVisuals contributors"],
   "environment": "client",
+  "mixins": ["mvisuals.mixins.json"],
   "entrypoints": {
     "client": [
       "dev.mvisuals.MVisualsClient"
