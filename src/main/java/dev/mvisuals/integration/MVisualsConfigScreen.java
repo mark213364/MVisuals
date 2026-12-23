@@ -156,6 +156,8 @@ public final class MVisualsConfigScreen extends Screen {
         try { color = 0xFF000000 | Integer.parseInt(config.crosshairColor.replace("#", ""), 16); } catch (RuntimeException ignored) { }
         ctx.fill(panelX + 235, colorY, panelX + 287, colorY + 22, color);
         ctx.drawText(textRenderer, config.crosshairColor, panelX + 112, colorY + 34, 0xFF9CA3AF, false);
+        ctx.fill(panelX + 105, panelY + 264, panelX + panelW - 12, panelY + 286, 0xFF393052);
+        ctx.drawCenteredTextWithShadow(textRenderer, "Style: " + config.crosshairStyle + "  (click to cycle)", panelX + 211, panelY + 271, 0xFFFFFFFF);
     }
 
     private void renderPlayerOverrides(DrawContext ctx) {
@@ -241,6 +243,14 @@ public final class MVisualsConfigScreen extends Screen {
                 int index = 0;
                 for (int i = 0; i < colors.length; i++) if (colors[i].equalsIgnoreCase(config.crosshairColor)) index = i;
                 config.crosshairColor = colors[(index + 1) % colors.length];
+                config.save();
+                return true;
+            }
+            if (my >= panelY + 264 && my <= panelY + 286 && mx >= panelX + 105 && mx <= panelX + panelW - 12) {
+                String[] styles = {"CROSS", "DOT", "CIRCLE"};
+                int index = 0;
+                for (int i = 0; i < styles.length; i++) if (styles[i].equals(config.crosshairStyle)) index = i;
+                config.crosshairStyle = styles[(index + 1) % styles.length];
                 config.save();
                 return true;
             }
