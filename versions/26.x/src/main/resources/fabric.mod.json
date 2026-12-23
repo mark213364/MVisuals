@@ -6,11 +6,17 @@
   "description": "Client-side visual customization.",
   "authors": ["MVisuals contributors"],
   "environment": "client",
-  "entrypoints": { "client": ["dev.mvisuals.v26.MVisualsClient"] },
+  "entrypoints": {
+    "client": ["dev.mvisuals.v26.MVisualsClient"],
+    "modmenu": ["dev.mvisuals.v26.MVisualsModMenu"]
+  },
   "depends": {
-    "fabricloader": ">=0.20.1",
+    "fabricloader": ">=0.19.5",
     "minecraft": "${minecraft_version}",
     "java": ">=25",
     "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
   }
 }
