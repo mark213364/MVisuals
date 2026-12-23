@@ -195,7 +195,7 @@ public final class MVisualsRenderer {
         for (Object player : collection) {
             if (player == client.player) continue;
             String name = componentText(invoke(player, "getName"));
-            double distance = numberDouble(invoke(client.player, "distanceTo"), 0.0, player);
+            double distance = numberDouble(invoke(client.player, "distanceTo", player), 0.0);
             String line = name + "  " + String.format(Locale.ROOT, "%.0fm", distance);
             drawText(graphics, font, line, Math.max(8, width - 150), y, 0xFFE5E7EB);
             y += 14;
