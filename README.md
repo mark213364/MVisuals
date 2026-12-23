@@ -15,7 +15,7 @@ Example: add `Friend123` and set their color to `#35D07F`; leave the global defa
 
 ## Build
 
-Initial target: Minecraft 1.21.1 / Fabric / Java 21.
+The current baseline is Minecraft 1.21.1 / Fabric / Java 21.
 
 ```bash
 gradle build
@@ -25,8 +25,8 @@ The distributable JAR is written to `build/libs/`.
 
 ## Version compatibility
 
-The requested 1.16–26.4 range spans multiple Minecraft rendering and Fabric API generations. It needs separate compatibility targets. A version is supported only after its dedicated target compiles and passes a client test. The initial target is 1.21.1; broader version support is still planned.
+The compatibility target is Minecraft 1.21.1 through 26.4, covering stable releases 1.21.1–1.21.11 and 26.1–26.4. This range requires separate compatibility tracks: 1.21.x uses the current Java 21/Yarn-based source baseline, while 26.x requires Java 25 and a port to official Mojang names. The workflow currently compiles only 1.21.1 and 1.21.4; the remaining targets are not supported yet. See [docs/VERSION_SUPPORT.md](docs/VERSION_SUPPORT.md) for the verification policy and porting plan.
 
 ## Development status
 
-The Mod Menu configuration screen and persistent per-player settings are implemented. The actual name-tag outline/glow renderer and the rest of the visual modules are still under development.
+The mod includes client-side visual modules and a Mod Menu configuration screen. Compatibility is claimed only for versions that compile and pass client smoke tests.
