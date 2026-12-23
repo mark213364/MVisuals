@@ -1,6 +1,6 @@
 # Minecraft version support
 
-MVisuals is currently implemented and continuously built against Minecraft 1.21.1 on Fabric.
+MVisuals keeps 1.21.1 as its baseline and now has a separate CI build target for 1.21.4. A CI target is not considered supported until compilation and client smoke testing both pass.
 
 ## Compatibility policy
 
@@ -23,7 +23,7 @@ The requested target range is 1.21.1 through 26.4. This range spans multiple Min
 
 ## Planned build layout
 
-The compatibility work will keep shared configuration and feature logic separate from version-specific rendering, input and mixin adapters. Each adapter will declare its own Loom, mappings, loader, Fabric API and Java toolchain versions. CI will build and test each adapter independently. No version will be marked supported merely because Gradle accepts its version number.
+The compatibility work will keep shared configuration and feature logic separate from version-specific rendering, input and mixin adapters. Each version target declares its own mappings, loader, Fabric API, Mod Menu and Cloth Config versions. CI builds each target independently. The current source is still shared and any API incompatibility must be resolved before claiming runtime support. No version will be marked supported merely because Gradle accepts its version number.
 
 ## Current limitations
 
