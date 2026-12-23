@@ -14,6 +14,7 @@ public final class MVisualsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         config = MVisualsConfig.load();
+        dev.mvisuals.command.MVisualsCommands.register();
         LOGGER.info("MVisuals initialized. Nick Glow config loaded with {} player overrides.",
                 config.playerOverrides.size());
     }
