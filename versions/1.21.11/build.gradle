@@ -11,6 +11,14 @@ sourceSets.main.java.setSrcDirs([
     '../../common/src/main/java',
     'src/main/java'
 ])
+sourceSets.main.java.source = files(
+    fileTree(dir: '../../common/src/main/java', exclude: [
+        'dev/mvisuals/MVisualsClient.java',
+        'dev/mvisuals/integration/MVisualsConfigScreen.java',
+        'dev/mvisuals/integration/MVisualsHudEditorScreen.java'
+    ]),
+    fileTree(dir: 'src/main/java')
+)
 sourceSets.main.resources.setSrcDirs(['../../common/src/main/resources'])
 
 repositories {
