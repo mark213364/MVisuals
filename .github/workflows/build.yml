@@ -130,15 +130,19 @@ jobs:
           - minecraft: "26.1.2"
             loader: "0.19.5"
             fabric: "0.155.5+26.1.2"
+            modmenu: "18.1.0-beta.2"
           - minecraft: "26.2"
             loader: "0.20.1"
             fabric: "0.161.2+26.2"
+            modmenu: "20.0.5"
           - minecraft: "26.3"
             loader: "0.20.1"
             fabric: "0.170.0+26.3"
+            modmenu: "21.0.3"
           - minecraft: "26.4.1"
             loader: "0.20.1"
             fabric: "0.170.1+26.4.1"
+            modmenu: "22.0.0-rc.3"
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -157,6 +161,7 @@ jobs:
           -Pminecraft_version=${{ matrix.minecraft }}
           -Ploader_version=${{ matrix.loader }}
           -Pfabric_api_version=${{ matrix.fabric }}
+          -Pmodmenu_version=${{ matrix.modmenu }}
       - name: Upload 26.x development JAR
         uses: actions/upload-artifact@v4
         with:
