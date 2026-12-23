@@ -112,7 +112,7 @@ public final class MVisualsRenderer {
                 double x = previous.x * 0.65 + current.x * 0.35;
                 double y = previous.y * 0.65 + current.y * 0.35;
                 double z = previous.z * 0.65 + current.z * 0.35;
-                client.world.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0, 0.015, 0.0);
+                client.particleManager.addParticle(ParticleTypes.END_ROD, x, y, z, 0.0, 0.015, 0.0);
             }
         }
         LAST_TRAIL_POSITIONS.keySet().removeIf(id -> client.world.getPlayers().stream().noneMatch(player -> player.getUuid().equals(id)));
@@ -134,7 +134,8 @@ public final class MVisualsRenderer {
         int center = client.getWindow().getScaledWidth() / 2;
         int y = client.getWindow().getScaledHeight() - 58;
         int slot = 0;
-        for (net.minecraft.item.ItemStack stack : client.player.getArmorItems()) {
+        for (net.minecraft.entity.EquipmentSlot slot : new net.minecraft.entity.EquipmentSlot[] { net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.entity.EquipmentSlot.CHEST, net.minecraft.entity.EquipmentSlot.LEGS, net.minecraft.entity.EquipmentSlot.FEET }) {
+            net.minecraft.item.ItemStack stack = client.player.getEquippedStack(slot);
             int x = center - 42 + slot * 22;
             context.fill(x - 2, y - 2, x + 20, y + 20, 0xA91A1B27);
             if (!stack.isEmpty()) context.drawItem(stack, x, y);
@@ -198,7 +199,7 @@ public final class MVisualsRenderer {
                     double ox = (client.world.random.nextDouble() - 0.5) * player.getWidth();
                     double oy = client.world.random.nextDouble() * player.getHeight();
                     double oz = (client.world.random.nextDouble() - 0.5) * player.getWidth();
-                    client.world.addParticle(hitParticle(config),
+                    client.particleManager.addParticle(hitParticle(config),
                             player.getX() + ox, player.getY() + oy, player.getZ() + oz,
                             ox * 0.15, 0.04 + client.world.random.nextDouble() * 0.08, oz * 0.15);
                 }
@@ -362,7 +363,7 @@ public final class MVisualsRenderer {
     private static void renderCompassHud(net.minecraft.client.gui.DrawContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || !MVisualsClient.config().compassHud) return;
-        String direction = client.player.getHorizontalFacing().getName().toUpperCase(java.util.Locale.ROOT);
+        String direction = client.player.getHorizontalFacing().name();
         String label = "FACING  " + direction + "  •  " + Math.round(client.player.getYaw()) + "°";
         int width = client.textRenderer.getWidth(label) + 16;
         int x = (client.getWindow().getScaledWidth() - width) / 2;
