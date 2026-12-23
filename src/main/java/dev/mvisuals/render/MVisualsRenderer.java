@@ -19,6 +19,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -27,6 +29,14 @@ import java.util.UUID;
 /** Client-side visual modules and HUD renderers. */
 public final class MVisualsRenderer {
     private static final Map<UUID, Float> LAST_HEALTH = new HashMap<>();
+    private static final List<TotemPopup> TOTEM_POPUPS = new ArrayList<>();
+    private static final class TotemPopup { final String name; int ticks = 60; TotemPopup(String name) { this.name = name; } }
+    public static void onTotemPop(PlayerEntity player) {
+        if (!MVisualsClient.config().totemPopNotifications || player == null) return;
+        TOTEM_POPUPS.add(new TotemPopup(player.getGameProfile().getName()));
+        while (TOTEM_POPUPS.size() > 4) TOTEM_POPUPS.remove(0);
+    }
+
     private static final Map<UUID, Vec3d> LAST_TRAIL_POSITIONS = new HashMap<>();
     private static final Map<UUID, DamagePopup> DAMAGE_POPUPS = new HashMap<>();
     private static final Map<UUID, Float> DAMAGE_HEALTH = new HashMap<>();
@@ -65,6 +75,7 @@ public final class MVisualsRenderer {
             renderHungerHud(drawContext);
             renderClockHud(drawContext);
             renderNearbyPlayersHud(drawContext);
+            renderTotemPopNotifications(drawContext);
             drawContext.getMatrices().pop();
             renderCustomCrosshair(drawContext);
         });
@@ -399,6 +410,27 @@ public final class MVisualsRenderer {
             client.textRenderer.draw(label, textWidth, 0, color, true, matrices.peek().getPositionMatrix(),
                     consumers, TextRenderer.TextLayerType.SEE_THROUGH, 0, LightmapTextureManager.MAX_LIGHT_COORDINATE);
             matrices.pop();
+        }
+    }
+
+
+    private static void renderTotemPopNotifications(net.minecraft.client.gui.DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (!MVisualsClient.config().totemPopNotifications || TOTEM_POPUPS.isEmpty()) return;
+        int y = 52;
+        int center = client.getWindow().getScaledWidth() / 2;
+        var iterator = TOTEM_POPUPS.iterator();
+        while (iterator.hasNext()) {
+            TotemPopup popup = iterator.next();
+            if (--popup.ticks <= 0) { iterator.remove(); continue; }
+            String label = popup.name + " popped a Totem";
+            int width = client.textRenderer.getWidth(label) + 22;
+            int x = center - width / 2;
+            context.fill(x, y, x + width, y + 22, 0xD91A1B27);
+            context.fill(x, y, x + 3, y + 22, 0xFFF59E0B);
+            context.drawItem(new net.minecraft.item.ItemStack(net.minecraft.item.Items.TOTEM_OF_UNDYING), x + 6, y + 3);
+            context.drawText(client.textRenderer, Text.literal(label), x + 25, y + 7, 0xFFFFFFFF, true);
+            y += 26;
         }
     }
 
