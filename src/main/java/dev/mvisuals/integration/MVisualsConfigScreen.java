@@ -42,6 +42,9 @@ public final class MVisualsConfigScreen extends Screen {
             case 2 -> {
                 add("Armor HUD", () -> config.armorHud, v -> config.armorHud = v);
                 add("Potion HUD", () -> config.potionHud, v -> config.potionHud = v);
+                add("Coordinates HUD", () -> config.coordinatesHud, v -> config.coordinatesHud = v);
+                add("FPS / Ping HUD", () -> config.performanceHud, v -> config.performanceHud = v);
+                add("Keystrokes HUD", () -> config.keystrokesHud, v -> config.keystrokesHud = v);
             }
             case 3 -> {
                 add("Default Outline", () -> config.defaultOutline, v -> config.defaultOutline = v);
