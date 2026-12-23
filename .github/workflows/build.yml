@@ -117,7 +117,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mvisuals-fabric-${{ matrix.minecraft }}
-          path: build/libs/*.jar
+          path: ${{ matrix.minecraft == '1.21.11' && 'versions/1.21.11/build/libs/*.jar' || 'build/libs/*.jar' }}
           if-no-files-found: error
 
   package:
