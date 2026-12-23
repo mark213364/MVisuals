@@ -45,6 +45,9 @@ public final class MVisualsConfigScreen extends Screen {
                 add("Coordinates HUD", () -> config.coordinatesHud, v -> config.coordinatesHud = v);
                 add("FPS / Ping HUD", () -> config.performanceHud, v -> config.performanceHud = v);
                 add("Keystrokes HUD", () -> config.keystrokesHud, v -> config.keystrokesHud = v);
+                add("Totem Counter", () -> config.totemHud, v -> config.totemHud = v);
+                add("Durability HUD", () -> config.durabilityHud, v -> config.durabilityHud = v);
+                add("Compass HUD", () -> config.compassHud, v -> config.compassHud = v);
             }
             case 3 -> {
                 add("Default Outline", () -> config.defaultOutline, v -> config.defaultOutline = v);
