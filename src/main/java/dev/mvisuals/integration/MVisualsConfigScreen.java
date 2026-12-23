@@ -73,7 +73,15 @@ public final class MVisualsConfigScreen extends Screen {
             }
         }
     }
-    private void add(String n, java.util.function.BooleanSupplier g, java.util.function.Consumer<Boolean> s) { toggles.add(new Toggle(n,g,s)); }\n\n    @Override protected void init() {\n        panelX = (width - panelW) / 2; panelY = (height - panelH) / 2;\n        searchField = new TextFieldWidget(textRenderer, panelX + 104, panelY + 10, 112, 16, Text.literal("Search settings"));\n        searchField.setMaxLength(40);\n        searchField.setPlaceholder(Text.literal("Search..."));\n        addDrawableChild(searchField);\n    }
+    private void add(String n, java.util.function.BooleanSupplier g, java.util.function.Consumer<Boolean> s) { toggles.add(new Toggle(n,g,s)); }
+
+    @Override protected void init() {
+        panelX = (width - panelW) / 2; panelY = (height - panelH) / 2;
+        searchField = new TextFieldWidget(textRenderer, panelX + 104, panelY + 10, 112, 16, Text.literal("Search settings"));
+        searchField.setMaxLength(40);
+        searchField.setPlaceholder(Text.literal("Search..."));
+        addDrawableChild(searchField);
+    }
 
     @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         this.renderBackground(ctx, mouseX, mouseY, delta);
@@ -90,6 +98,8 @@ public final class MVisualsConfigScreen extends Screen {
             ctx.drawText(textRenderer,CATEGORIES[i],panelX+15,y,active?0xFFC4B5FD:0xFF9CA3AF,false);
         }
         buildToggles();
+        String query = searchField == null ? "" : searchField.getText().trim().toLowerCase(java.util.Locale.ROOT);
+        if (!query.isEmpty()) toggles.removeIf(t -> !t.name().toLowerCase(java.util.Locale.ROOT).contains(query));
         int y0=panelY+52-scroll;
         for(int i=0;i<toggles.size();i++) {
             Toggle t=toggles.get(i); int y=y0+i*thirty();
@@ -101,7 +111,13 @@ public final class MVisualsConfigScreen extends Screen {
             ctx.fill(bx,y-1,bx+35,y+15,enabled?0xFF8B5CF6:0xFF454858);
             ctx.fill(enabled?bx+19:bx+3,y+1,enabled?bx+32:bx+16,y+13,0xFFFFFFFF);
         }
-        if (selected == 0) {\n            int py = panelY + 224;\n            ctx.drawText(textRenderer, "Particle style: " + config.hitParticleStyle, panelX + 112, py + 6, 0xFFE5E7EB, false);\n            ctx.fill(panelX + 235, py, panelX + 287, py + 22, 0xFF393052);\n            ctx.drawCenteredTextWithShadow(textRenderer, "Cycle", panelX + 261, py + 7, 0xFFFFFFFF);\n        }\n        if (selected == 3) renderPlayerOverrides(ctx);
+        if (selected == 0) {
+            int py = panelY + 224;
+            ctx.drawText(textRenderer, "Particle style: " + config.hitParticleStyle, panelX + 112, py + 6, 0xFFE5E7EB, false);
+            ctx.fill(panelX + 235, py, panelX + 287, py + 22, 0xFF393052);
+            ctx.drawCenteredTextWithShadow(textRenderer, "Cycle", panelX + 261, py + 7, 0xFFFFFFFF);
+        }
+        if (selected == 3) renderPlayerOverrides(ctx);
         if (selected == 6) renderCrosshairControls(ctx);
         if (selected == 5) {
             int scaleY = panelY + 205;
@@ -204,7 +220,12 @@ public final class MVisualsConfigScreen extends Screen {
                 row++;
             }
         }
-        if (selected == 0 && button == 0 && my >= panelY + 224 && my <= panelY + 246 && mx >= panelX + 235 && mx <= panelX + 287) {\n            String[] styles = {"DAMAGE_INDICATOR", "CRIT", "END_ROD", "SOUL_FIRE", "HEART"};\n            int index = 0; for (int i = 0; i < styles.length; i++) if (styles[i].equals(config.hitParticleStyle)) index = i;\n            config.hitParticleStyle = styles[(index + 1) % styles.length]; config.save(); return true;\n        }\n        if (selected == 6 && button == 0) {
+        if (selected == 0 && button == 0 && my >= panelY + 224 && my <= panelY + 246 && mx >= panelX + 235 && mx <= panelX + 287) {
+            String[] styles = {"DAMAGE_INDICATOR", "CRIT", "END_ROD", "SOUL_FIRE", "HEART"};
+            int index = 0; for (int i = 0; i < styles.length; i++) if (styles[i].equals(config.hitParticleStyle)) index = i;
+            config.hitParticleStyle = styles[(index + 1) % styles.length]; config.save(); return true;
+        }
+        if (selected == 6 && button == 0) {
             int[] ys = {panelY + 125, panelY + 158, panelY + 191};
             for (int i = 0; i < ys.length; i++) {
                 if (my < ys[i] || my > ys[i] + 22 || mx < panelX + 235 || mx > panelX + 287) continue;
@@ -258,6 +279,8 @@ public final class MVisualsConfigScreen extends Screen {
         }
         if(button==0) {
             buildToggles();
+            String query = searchField == null ? "" : searchField.getText().trim().toLowerCase(java.util.Locale.ROOT);
+            if (!query.isEmpty()) toggles.removeIf(t -> !t.name().toLowerCase(java.util.Locale.ROOT).contains(query));
             for(int i=0;i<toggles.size();i++) {
                 int y=panelY+52-scroll+i*thirty();
                 if(mx>=panelX+100&&mx<=panelX+panelW-10&&my>=y-6&&my<=y+22) {
