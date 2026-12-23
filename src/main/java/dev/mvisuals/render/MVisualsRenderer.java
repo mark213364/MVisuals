@@ -48,7 +48,7 @@ public final class MVisualsRenderer {
     }
     private static double savedGamma = -1.0;
     private static int trailTick;
-    private static float hudAnimationProgress = 1.0f;
+    private static float hudAnimationProgress = 0.0f;
     private static LivingEntity espTarget;
     private static boolean espTargetWasGlowing;
     private MVisualsRenderer() {}
